@@ -11,8 +11,10 @@ app.use(express.json());
 
 app.use("/api/words", wordRoutes);
 
-app.listen(5000, () => {
-    console.log("Server is running on port 5000");
+const port = Number(process.env.PORT || 5000);
+connectDB().then(() => {
+  app.listen(port, () => console.log("Server listening on port", port));
+}).catch(() => {
+  console.error("MongoDB unavailable. Check MONGODB_URI and network access.");
+  process.exitCode = 1;
 });
-
-connectDB();

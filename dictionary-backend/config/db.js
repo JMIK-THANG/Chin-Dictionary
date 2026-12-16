@@ -5,10 +5,11 @@ dotenv.config();
 
 async function connectDB() {
   try {
-    await mongoose.connect("mongodb://127.0.0.1:27017/dictionary");
+    await mongoose.connect(process.env.MONGODB_URI);
     console.log("Connected to MongoDB");
   } catch (err) {
     console.error("Error connecting to MongoDB:", err);
+    process.exit(1);
   }
 }
 
