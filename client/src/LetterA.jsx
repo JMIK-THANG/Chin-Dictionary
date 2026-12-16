@@ -117,36 +117,61 @@ function Star({active=false}){
   </svg>
 }
 
+// Speech synthesis has a single queue shared by every entry.
+let activeSpeech=null
+let startTimer
+function stopTrackingSpeech(){
+  clearTimeout(startTimer)
+  activeSpeech=null
+}
+
 export function Entry({row,open,favorite,onFavorite,collapsible=false}){
   const [visible,show]=useState(!collapsible || open)
   const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
 
   const speak=()=>{
-    const speech=new SpeechSynthesisUtterance(
-      row.english.replace(/\d+$/,'')
-    )
-
     const synth=window.speechSynthesis
-    const voices=synth.getVoices().filter(
-      v=>v.localService && /^en/i.test(v.lang)
-    )
-
-    const voice=voices.find(v=>/Microsoft Zira/i.test(v.name)) || voices[0]
-
-    if(voice)speech.voice=voice
-    speech.lang=voice?.lang || 'en-US'
-    speech.rate=0.65
-
-    speech.onerror=e=>{
-      if(!['interrupted','canceled'].includes(e.error)){
-        setListen('Audio unavailable.')
-      }
+    const text=row.english.replace(/\d+$/,'').trim()
+    if(!synth || !window.SpeechSynthesisUtterance || !text){
+      setListen('Speech is unavailable in this browser.')
+      return
     }
 
+    // Keep playback in the tap handler. Let Safari select its English voice.
+    const retry=Boolean(listen)
     setListen('')
-    synth.cancel()
-    synth.speak(speech)
+    stopTrackingSpeech()
+    try{
+      if(synth.speaking || synth.pending || retry)synth.cancel()
+      if(synth.paused)synth.resume()
+      const speech=new window.SpeechSynthesisUtterance(text)
+      speech.lang='en-US'
+      speech.rate=0.65
+      if(!retry){
+        const zira=synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang) && /Microsoft Zira/i.test(v.name))
+        if(zira)speech.voice=zira
+      }
+
+      activeSpeech=speech
+      const failed=()=>{
+        if(activeSpeech!==speech)return
+        stopTrackingSpeech()
+        setListen('Audio didn’t start. Tap Listen again.')
+      }
+      speech.onstart=()=>{
+        if(activeSpeech===speech)clearTimeout(startTimer)
+      }
+      speech.onend=()=>{
+        if(activeSpeech===speech)stopTrackingSpeech()
+      }
+      speech.onerror=failed
+      startTimer=setTimeout(failed,5000)
+      synth.speak(speech)
+    }catch{
+      stopTrackingSpeech()
+      setListen('Audio unavailable. Tap Listen again.')
+    }
   }
 
   const defs=row.definition
