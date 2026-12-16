@@ -333,3 +333,57 @@ body:has(.reader) {background:#fff}
 @media(max-width:820px){.compare{grid-template-columns:100%}.compare section{height:53dvh;min-height:320px}.review .stats{gap:8px}.review h2{font-size:23px}.review .mast{gap:10px}}
 
 .sourceStatus{font:14px/1.5 system-ui;color:var(--green);padding-top:8px}.sourceStatus strong{color:var(--rust)}
+
+.views {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+}
+.views button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  color: var(--ink);
+  font: 17px Georgia, serif;
+  border-bottom: 2px solid transparent;
+}
+.views [aria-pressed="true"] {
+  color: var(--green);
+  font-weight: bold;
+  border-color: currentColor;
+}
+.views + .recent {margin-top: 0; border: none}
+.star {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px 0 -6px;
+  border-radius: 50%;
+}
+.star[aria-pressed="true"] {color: #ad6300}
+.savedTitle {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.savedTitle::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border: solid var(--green);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 0 5px 12px;
+}
+.savedTitle[aria-expanded="true"]::after {transform: rotate(225deg)}
+.reader header h2 {min-width: 0}
+.reader h2:has(.savedTitle[aria-expanded="false"]) {font-size: 23px}
+.suggestions .prior span:first-child {margin: 0; color: var(--ink)}
+.suggestions strong {color: var(--green)}

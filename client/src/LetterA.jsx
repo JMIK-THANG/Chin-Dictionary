@@ -87,7 +87,38 @@ function PdfBlocks({row}){
   })}</>
 }
 
-export function Entry({row,open}){
+const favoriteKey='dictionaryFavorites.v1'
+const entryKey=row=>row.letter+':'+(row.entryId ?? row._id)
+const foldWord=word=>word.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+
+function loadFavorites(){
+  try{
+    const rows=JSON.parse(localStorage.getItem(favoriteKey))
+    if(Array.isArray(rows))return rows.filter(row=>typeof row?.english==='string' && Array.isArray(row.definition))
+  }catch{ /* Browsing without device storage is supported. */ }
+  return []
+}
+
+function suggestions(rows,query){
+  const prefix=foldWord(query.trim())
+  if(!prefix)return []
+  const words=new Set()
+  for(const row of rows){
+    const word=row.english.replace(/\d+$/,'')
+    if(foldWord(word).startsWith(prefix) && foldWord(word)!==prefix)words.add(word)
+  }
+  return [...words].slice(0,5)
+}
+
+function Star({active=false}){
+  return <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"
+    stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" fill={active?'currentColor':'none'}>
+    <path d="m12 2 3.1 6.4 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1Z"/>
+  </svg>
+}
+
+export function Entry({row,open,favorite,onFavorite,collapsible=false}){
+  const [visible,show]=useState(!collapsible || open)
   const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
 
@@ -156,9 +187,12 @@ export function Entry({row,open}){
   return (
     <article>
       <header>
-        <h2>{row.english}</h2>
+        <h2>{collapsible?
+          <button className="savedTitle" aria-expanded={visible} onClick={()=>show(!visible)}>
+            {row.english}
+          </button>:row.english}</h2>
 
-        {'speechSynthesis' in window && (
+        {visible && 'speechSynthesis' in window && (
           <button
             className="sound"
             onClick={speak}
@@ -194,8 +228,12 @@ export function Entry({row,open}){
             </a>
           )}
         </small>
+        {onFavorite && <button className="star" aria-pressed={favorite}
+          aria-label={(favorite?'Remove from favorites: ':'Add to favorites: ')+row.english}
+          onClick={()=>onFavorite(row)}><Star active={favorite}/></button>}
       </header>
 
+      {visible && <>
       {listen && <div role="status">{listen}</div>}
 
       {phonetic && <div className="pron">/{phonetic}/</div>}
@@ -290,6 +328,7 @@ export function Entry({row,open}){
           <Example items={row.entryExamples}/>
         </>
       )}
+      </>}
     </article>
   )
 }
@@ -300,6 +339,25 @@ export function App(){
   },[])
 
   const [state,set]=useState(initial)
+
+  const [savedView,setSavedView]=useState(false)
+  const [favorites,setFavorites]=useState(loadFavorites)
+  const [filter,setFilter]=useState('')
+  const [suggest,setSuggest]=useState(false)
+  const [storageError,setStorageError]=useState(false)
+  const savedIds=new Set(favorites.map(entryKey))
+  const matching=favorites.filter(row=>foldWord(row.english+' '+row.text).includes(foldWord(filter.trim())))
+  const toggleFavorite=row=>{
+    const id=entryKey(row)
+    const next=savedIds.has(id)?favorites.filter(item=>entryKey(item)!==id):[row,...favorites]
+    try{
+      localStorage.setItem(favoriteKey,JSON.stringify(next))
+      setFavorites(next)
+      setStorageError(false)
+    }catch{
+      setStorageError(true)
+    }
+  }
 
   const idle=!state.q.trim() && !state.letter && !state.browse
   const [recent,setRecent]=useState(()=>{
@@ -320,7 +378,7 @@ export function App(){
   const [attempt,retry]=useState(0)
 
   useEffect(()=>{
-    const back=()=>set(initial())
+    const back=()=>{setSavedView(false);setSuggest(false);set(initial())}
 
     window.addEventListener('popstate',back)
 
@@ -367,14 +425,16 @@ export function App(){
 
   useEffect(()=>{
     const q=state.q.trim()
-    if(!q || result?.state!==state || !result.total)return
+    if(savedView || !q || result?.state!==state || !result.total)return
     const timer=setTimeout(()=>{
       setRecent(old=>[q,...old.filter(word=>word.toLowerCase()!==q.toLowerCase())].slice(0,6))
     },700)
     return ()=>clearTimeout(timer)
-  },[state,result])
+  },[state,result,savedView])
 
+  const words=suggest && result?.state===state?suggestions(result.items,state.q):[]
   const change=patch=>{
+    setSuggest(false)
     fail(false)
     set({...state,page:1,...patch})
   }
@@ -392,8 +452,9 @@ export function App(){
         <div>English <span>↔</span> Falam</div>
 
         <select className="alphabet" aria-label="Browse letters"
-          value={state.letter || (state.browse?'all':'')}
+          value={savedView?'':state.letter || (state.browse?'all':'')}
           onChange={e=>{
+            setSavedView(false)
             const value=e.target.value
             change({q:'',letter:value==='all'?'':value,browse:value==='all'})
           }}>
@@ -433,19 +494,23 @@ export function App(){
 
           <input
             autoComplete="off"
-            id="query" aria-label="Search English or Falam"
-            placeholder="Search English or Falam"
-            value={state.q}
+            id="query" aria-label={savedView?'Search favorites':'Search English or Falam'}
+            placeholder={savedView?'Search favorites':'Search English or Falam'}
+            value={savedView?filter:state.q}
             maxLength={150}
-            onChange={e=>change({
-              q:e.target.value,browse:false,
-              letter:''
-            })}
+            onKeyDown={e=>{
+              if(e.key==='Enter' || e.key==='Escape')setSuggest(false)
+            }}
+            onChange={e=>{
+              if(savedView)return setFilter(e.target.value)
+              change({q:e.target.value,browse:false,letter:''})
+              setSuggest(true)
+            }}
           />
 
-          {state.q && (
+          {(savedView?filter:state.q) && (
             <button
-              onClick={()=>change({q:''})}
+              onClick={()=>savedView?setFilter(''):change({q:''})}
               aria-label="Clear search"
             >
               ×
@@ -455,7 +520,24 @@ export function App(){
 
       </div>
 
-      {idle?(
+      <nav className="views" aria-label="Dictionary views">
+        <button aria-pressed={!savedView} onClick={()=>{setSavedView(false);setSuggest(false)}}>
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true">
+            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+          </svg>Search
+        </button>
+        <button aria-pressed={savedView} onClick={()=>{setSavedView(true);setSuggest(false)}}>
+          <Star/>Favorites
+        </button>
+      </nav>
+      {storageError && <p role="alert">Could not update favorites. Check browser storage or free up space.</p>}
+      {savedView?(
+        <section aria-label="Saved words">
+          {!matching.length && <p role="status">{favorites.length?'No matching favorites.':'Tap the star beside a word to save it here.'}</p>}
+          {matching.map((row,i)=><Entry key={entryKey(row)} row={row} open={i===0}
+            favorite collapsible onFavorite={toggleFavorite}/>)}
+        </section>
+      ):idle?(
         recent.length>0 && <section className="recent">
           <header><h2>Recent searches</h2>
             <button onClick={()=>setRecent([])}>Clear all</button>
@@ -480,6 +562,12 @@ export function App(){
         <p role="status">Searching…</p>
       ):(
         <>
+          {words.length>0 && <section aria-label="Search suggestions" className="suggestions">
+            {words.map(word=><button className="prior" key={word} onClick={()=>change({q:word})}>
+              <span><strong>{word.slice(0,state.q.trim().length)}</strong>{word.slice(state.q.trim().length)}</span>
+              <span aria-hidden="true">↖</span>
+            </button>)}
+          </section>}
           <div className="meta" role="status">
             <span>
               {result.total.toLocaleString('en-US')}{' '}
@@ -508,7 +596,9 @@ export function App(){
 
           {result.items.map((row,i)=>(
             <Entry
-              key={row.letter+row._id}
+              key={entryKey(row)}
+              favorite={savedIds.has(entryKey(row))}
+              onFavorite={toggleFavorite}
               row={row}
               open={!!state.q && i===0}
             />
@@ -536,7 +626,7 @@ export function App(){
         </>
       )}
 
-      {!idle && <footer>
+      {!savedView && !idle && <footer>
         English ↔ Falam · A–Z · Pages 1–1672
         {!isOnline && ' · Local review edition'}
       </footer>}
