@@ -125,7 +125,7 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
-export function Entry({row,open,favorite,onFavorite,collapsible=false}){
+export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}){
   const [visible,show]=useState(!collapsible || open)
   const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
@@ -147,7 +147,7 @@ export function Entry({row,open,favorite,onFavorite,collapsible=false}){
       if(synth.paused)synth.resume()
       const speech=new window.SpeechSynthesisUtterance(text)
       speech.lang='en-US'
-      speech.rate=0.65
+      speech.rate=rate
       if(!retry){
         const zira=synth.getVoices().find(v=>v.localService && /^en/i.test(v.lang) && /Microsoft Zira/i.test(v.name))
         if(zira)speech.voice=zira
@@ -358,7 +358,109 @@ export function Entry({row,open,favorite,onFavorite,collapsible=false}){
   )
 }
 
+const defaults={theme:'Light',size:18,speed:0.65}
+
+function preferences(){
+  try{
+    const value=JSON.parse(localStorage.getItem('dictionarySettings'))
+    if(value && ['Light','Dark','System'].includes(value.theme) &&
+      Number.isInteger(value.size) && value.size>=14 && value.size<=26 &&
+      Number.isFinite(value.speed) && value.speed>=0.5 && value.speed<=1.5)return value
+  }catch{ /* Use defaults if storage is blocked. */ }
+  return defaults
+}
+
+function Icon({name}){
+  const paths={
+    Menu:'M3 5h18M3 12h18M3 19h18',
+    Close:'M5 5l14 14M19 5 5 19',
+    Back:'M15 4l-8 8 8 8',
+    Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
+    History:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+    Settings:'M4 7h4m4 0h8M4 17h8m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    Light:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+    Dark:'M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z',
+    System:'M2 4h20v13H2zM12 17v4m-4 0h8'
+  }
+  return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
+}
+
+function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,state}){
+  const dialog=React.useRef(null)
+  const [panel,setPanel]=useState('')
+  const [warning,warn]=useState(false)
+  const close=()=>dialog.current.close()
+  const search=(q,letter='')=>{
+    setSavedView(false)
+    change({q,letter:letter==='All'?'':letter,browse:letter==='All'})
+    close()
+  }
+  const adjust=patch=>{
+    const next={...settings,...patch}
+    update(next)
+    try{
+      localStorage.setItem('dictionarySettings',JSON.stringify(next))
+      warn(false)
+    }catch{warn(true)}
+  }
+  const current=savedView?'Favorites':state.letter || state.browse?'Browse A–Z':'Search'
+  return <>
+    <button aria-label="Open menu" onClick={()=>{setPanel('');dialog.current.showModal()}}><Icon name="Menu"/></button>
+    <dialog ref={dialog} aria-label={panel || 'Main menu'} className="drawer"
+      onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
+      <header className="bar">
+        {panel && <button aria-label="Back" onClick={()=>setPanel('')}><Icon name="Back"/></button>}
+        <h2>{panel || 'English ↔ Falam'}</h2>
+        <button aria-label="Close menu" onClick={close}><Icon name="Close"/></button>
+      </header>
+      {!panel && <nav>
+        {['Search','History','Favorites','Browse A–Z','Settings'].map(name=>
+          <button key={name} aria-current={current===name?'page':undefined} onClick={()=>{
+            if(name==='Search' || name==='Favorites'){
+              if(name==='Search' && (state.letter || state.browse))search('')
+              else {setSavedView(name==='Favorites');close()}
+            }else setPanel(name)
+          }}>
+            {name==='Favorites'?<Star/>:name==='Browse A–Z'?<span aria-hidden="true">A-Z</span>:<Icon name={name}/>}
+            {name}
+          </button>)}
+      </nav>}
+      {panel==='History' && (recent.length?<section className="recent">
+          <header><h2>Recent searches</h2>
+            <button onClick={()=>setRecent([])}>Clear all</button>
+          </header>
+          {recent.map(word=>(
+            <button className="prior" key={word} onClick={()=>search(word)}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/>
+              </svg>
+              {word}<span aria-hidden="true">↖</span>
+            </button>
+          ))}
+        </section>:<p>No recent searches.</p>)}
+      {panel==='Browse A–Z' && <div className="letters">
+        {['All',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=>
+          <button key={letter} onClick={()=>search('',letter)}>{letter}</button>)}
+      </div>}
+      {panel==='Settings' && <section className="prefs">
+        <h3>Appearance</h3>
+        <div className="modes">
+          {['Light','Dark','System'].map(theme=><button key={theme} aria-pressed={settings.theme===theme}
+            onClick={()=>adjust({theme})}><Icon name={theme}/>{theme}</button>)}
+        </div>
+        <label htmlFor="size">Font size <span>{settings.size} px</span></label>
+        <input id="size" type="range" min="14" max="26" value={settings.size} onChange={e=>adjust({size:+e.target.value})}/>
+        <div className="sampleText"><b>car</b><br/><i>noun</i> mawṭawka</div>
+        <label htmlFor="speed">Voice speed <span>{settings.speed.toFixed(2)}×</span></label>
+        <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value={settings.speed} onChange={e=>adjust({speed:+e.target.value})}/>
+        {warning && <p role="alert">Settings apply only until reload. Browser storage unavailable.</p>}
+      </section>}
+    </dialog>
+  </>
+}
+
 export function App(){
+  const [settings,update]=useState(preferences)
   useEffect(()=>{
     window.speechSynthesis?.getVoices()
   },[])
@@ -470,24 +572,12 @@ export function App(){
   }
 
   return (
-    <main className="reader">
-      <div className="mast">
-        <span className="book">Aa</span>
-
-        <div>English <span>↔</span> Falam</div>
-
-        <select className="alphabet" aria-label="Browse letters"
-          value={savedView?'':state.letter || (state.browse?'all':'')}
-          onChange={e=>{
-            setSavedView(false)
-            const value=e.target.value
-            change({q:'',letter:value==='all'?'':value,browse:value==='all'})
-          }}>
-          <option value="">A–Z</option>
-          <option value="all">All</option>
-          {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=><option key={letter}>{letter}</option>)}
-        </select>
-
+    <main className="reader" data-theme={settings.theme} style={{'--size':settings.size+'px'}}>
+      <header className="bar">
+        <Menu {...{settings,update,savedView,setSavedView,change,recent,setRecent,state}}/>
+        <h1>{savedView?'Favorites':'English ↔ Falam'}</h1>
+      </header>
+      <div>
         {!isOnline && (
           <a
             className="reviewLink"
@@ -545,38 +635,14 @@ export function App(){
 
       </div>
 
-      <nav className="views" aria-label="Dictionary views">
-        <button aria-pressed={!savedView} onClick={()=>{setSavedView(false);setSuggest(false)}}>
-          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" aria-hidden="true">
-            <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
-          </svg>Search
-        </button>
-        <button aria-pressed={savedView} onClick={()=>{setSavedView(true);setSuggest(false)}}>
-          <Star/>Favorites
-        </button>
-      </nav>
       {storageError && <p role="alert">Could not update favorites. Check browser storage or free up space.</p>}
       {savedView?(
         <section aria-label="Saved words">
           {!matching.length && <p role="status">{favorites.length?'No matching favorites.':'Tap the star beside a word to save it here.'}</p>}
           {matching.map((row,i)=><Entry key={entryKey(row)} row={row} open={i===0}
-            favorite collapsible onFavorite={toggleFavorite}/>)}
+            rate={settings.speed} favorite collapsible onFavorite={toggleFavorite}/>)}
         </section>
-      ):idle?(
-        recent.length>0 && <section className="recent">
-          <header><h2>Recent searches</h2>
-            <button onClick={()=>setRecent([])}>Clear all</button>
-          </header>
-          {recent.map(word=>(
-            <button className="prior" key={word} onClick={()=>change({q:word})}>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/>
-              </svg>
-              {word}<span aria-hidden="true">↖</span>
-            </button>
-          ))}
-        </section>
-      ):error?(
+      ):idle?null:error?(
         <p role="alert">
           Search unavailable.{' '}
           <button onClick={()=>retry(attempt+1)}>
@@ -622,7 +688,7 @@ export function App(){
           {result.items.map((row,i)=>(
             <Entry
               key={entryKey(row)}
-              favorite={savedIds.has(entryKey(row))}
+              rate={settings.speed} favorite={savedIds.has(entryKey(row))}
               onFavorite={toggleFavorite}
               row={row}
               open={!!state.q && i===0}
@@ -651,10 +717,6 @@ export function App(){
         </>
       )}
 
-      {!savedView && !idle && <footer>
-        English ↔ Falam · A–Z · Pages 1–1672
-        {!isOnline && ' · Local review edition'}
-      </footer>}
     </main>
   )
 }
