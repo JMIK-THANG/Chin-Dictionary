@@ -157,10 +157,16 @@ async function getSearch() {
         .useDb("dictionary")
         .collection("entries");
 
-      const data = await collection
-        .find({})
-        .sort({ letter: 1, entryId: 1, _id: 1 })
-        .toArray();
+      // Load entries without MongoDB sorting.
+      const data = await collection.find({}).toArray();
+
+      // Sort entries in Node.js instead.
+      data.sort(
+        (a, b) =>
+          a.letter.localeCompare(b.letter) ||
+          a.entryId - b.entryId ||
+          String(a._id).localeCompare(String(b._id))
+      );
 
       console.log(`Search index loaded: ${data.length} entries`);
 
