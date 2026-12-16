@@ -10,14 +10,16 @@ function initial(){
   return {
     q:p.get('q')||'',
     letter:Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ').includes(p.get('letter'))?p.get('letter'):'',
+    browse:p.get('browse')==='all',
     page:Number(p.get('page'))||1
   }
 }
 
-export function Example({items}){
+export function Example({items,open=true}){
   return items?.length ? (
-    <div className="examples">
-      <b>{items.length===1?"Example":"Examples"}</b>
+    <details className="sample" open={open}>
+      <summary>{items.length===1?"Example":"Examples"}</summary>
+      <div className="examples">
       <ul>
         {items.map((e,i)=>(
           <li key={i}>
@@ -26,7 +28,8 @@ export function Example({items}){
           </li>
         ))}
       </ul>
-    </div>
+      </div>
+    </details>
   ):null
 }
 
@@ -84,7 +87,7 @@ function PdfBlocks({row}){
   })}</>
 }
 
-export function Entry({row,open,rate}){
+export function Entry({row,open}){
   const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
 
@@ -98,20 +101,11 @@ export function Entry({row,open,rate}){
       v=>v.localService && /^en/i.test(v.lang)
     )
 
-    const voice=voices.find(v=>/Microsoft Zira/i.test(v.name))
+    const voice=voices.find(v=>/Microsoft Zira/i.test(v.name)) || voices[0]
 
-    if(!voice){
-      setListen(
-        voices.length
-          ?'Microsoft Zira is unavailable in this browser.'
-          :'No local voices loaded yet. Try Listen again.'
-      )
-      return
-    }
-
-    speech.voice=voice
-    speech.lang=voice.lang
-    speech.rate=rate
+    if(voice)speech.voice=voice
+    speech.lang=voice?.lang || 'en-US'
+    speech.rate=0.65
 
     speech.onerror=e=>{
       if(!['interrupted','canceled'].includes(e.error)){
@@ -229,15 +223,14 @@ export function Entry({row,open,rate}){
 
             {d.partOfSpeech && <em>{d.partOfSpeech} </em>}
 
-            {d.usage && <span className="usage">{d.usage} </span>}
-
-            {d.falamMeaning || d.englishMeaning}
+            {d.falamMeaning ? <strong className="meaning">{d.falamMeaning}</strong> : d.englishMeaning}
+            {d.usage && <div className="usage">{d.usage}</div>}
 
             {d.falamMeaning && d.englishMeaning && (
               <div>{d.englishMeaning}</div>
             )}
 
-            <Example items={d.examples}/>
+            <Example items={d.examples} open={i===0}/>
           </div>
         </div>
       ))}
@@ -308,9 +301,19 @@ export function App(){
 
   const [state,set]=useState(initial)
 
-  const [rate,setRate]=useState(
-    ()=>Number(localStorage.getItem('ziraSpeed'))||0.8
-  )
+  const idle=!state.q.trim() && !state.letter && !state.browse
+  const [recent,setRecent]=useState(()=>{
+    try{
+      const list=JSON.parse(localStorage.getItem('dictionaryRecent'))
+      if(Array.isArray(list))return list.filter(q=>typeof q==='string').slice(0,6)
+    }catch{ /* Storage can be unavailable in private browsing. */ }
+    return []
+  })
+
+  useEffect(()=>{
+    try{localStorage.setItem('dictionaryRecent',JSON.stringify(recent))}
+    catch{ /* Keep history in memory only. */ }
+  },[recent])
 
   const [result,save]=useState(null)
   const [error,fail]=useState(false)
@@ -325,11 +328,16 @@ export function App(){
   },[])
 
   useEffect(()=>{
+    if(idle){
+      history.replaceState(null,'',location.pathname)
+      return
+    }
     const abort=new AbortController()
 
     const timer=setTimeout(async()=>{
       try{
-        const params=new URLSearchParams(state)
+        const params=new URLSearchParams({q:state.q,letter:state.letter,page:state.page})
+        if(state.browse)params.set('browse','all')
 
         const response=await fetch(
           `${API_URL}/api/search?${params}`,
@@ -355,9 +363,21 @@ export function App(){
       clearTimeout(timer)
       abort.abort()
     }
-  },[state,attempt])
+  },[state,attempt,idle])
 
-  const change=patch=>set({...state,page:1,...patch})
+  useEffect(()=>{
+    const q=state.q.trim()
+    if(!q || result?.state!==state || !result.total)return
+    const timer=setTimeout(()=>{
+      setRecent(old=>[q,...old.filter(word=>word.toLowerCase()!==q.toLowerCase())].slice(0,6))
+    },700)
+    return ()=>clearTimeout(timer)
+  },[state,result])
+
+  const change=patch=>{
+    fail(false)
+    set({...state,page:1,...patch})
+  }
 
   const turn=page=>{
     change({page})
@@ -365,13 +385,22 @@ export function App(){
   }
 
   return (
-    <main>
+    <main className="reader">
       <div className="mast">
         <span className="book">Aa</span>
 
         <div>English <span>↔</span> Falam</div>
 
-        <small>A–Z</small>
+        <select className="alphabet" aria-label="Browse letters"
+          value={state.letter || (state.browse?'all':'')}
+          onChange={e=>{
+            const value=e.target.value
+            change({q:'',letter:value==='all'?'':value,browse:value==='all'})
+          }}>
+          <option value="">A–Z</option>
+          <option value="all">All</option>
+          {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=><option key={letter}>{letter}</option>)}
+        </select>
 
         {!isOnline && (
           <a
@@ -387,7 +416,6 @@ export function App(){
       </div>
 
       <div className="search">
-        <label htmlFor="query">Dictionary</label>
 
         <div className="field">
           <svg
@@ -405,12 +433,12 @@ export function App(){
 
           <input
             autoComplete="off"
-            id="query"
+            id="query" aria-label="Search English or Falam"
             placeholder="Search English or Falam"
             value={state.q}
             maxLength={150}
             onChange={e=>change({
-              q:e.target.value,
+              q:e.target.value,browse:false,
               letter:''
             })}
           />
@@ -425,39 +453,23 @@ export function App(){
           )}
         </div>
 
-        <div className="settings">
-          <label className="pace">
-            Listen speed
-
-            <select
-              value={rate}
-              onChange={e=>{
-                setRate(Number(e.target.value))
-                localStorage.setItem('ziraSpeed',e.target.value)
-              }}
-            >
-              <option value="0.65">0.65×</option>
-              <option value="0.8">0.8×</option>
-              <option value="0.9">0.9×</option>
-              <option value="1">1×</option>
-            </select>
-          </label>
-
-          <div className="browse" role="group" aria-label="Browse letters">
-            {['',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=>(
-              <button
-                key={letter}
-                aria-pressed={!state.q && state.letter===letter}
-                onClick={()=>change({q:'',letter})}
-              >
-                {letter||'A–Z'}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
-      {error?(
+      {idle?(
+        recent.length>0 && <section className="recent">
+          <header><h2>Recent searches</h2>
+            <button onClick={()=>setRecent([])}>Clear all</button>
+          </header>
+          {recent.map(word=>(
+            <button className="prior" key={word} onClick={()=>change({q:word})}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/>
+              </svg>
+              {word}<span aria-hidden="true">↖</span>
+            </button>
+          ))}
+        </section>
+      ):error?(
         <p role="alert">
           Search unavailable.{' '}
           <button onClick={()=>retry(attempt+1)}>
@@ -475,7 +487,10 @@ export function App(){
             </span>
 
             {result.total>0 && (
-              <span>{result.page} / {result.pages}</span>
+              <span className="steps">{result.page} / {result.pages}
+                <button aria-label="Previous page" disabled={result.page===1} onClick={()=>turn(result.page-1)}>‹</button>
+                <button aria-label="Next page" disabled={result.page===result.pages} onClick={()=>turn(result.page+1)}>›</button>
+              </span>
             )}
           </div>
 
@@ -484,7 +499,7 @@ export function App(){
               No results in A–Z.{' '}
               <button
                 className="more"
-                onClick={()=>change({q:''})}
+                onClick={()=>change({q:'',letter:'',browse:true})}
               >
                 Browse dictionary
               </button>
@@ -493,7 +508,6 @@ export function App(){
 
           {result.items.map((row,i)=>(
             <Entry
-              rate={rate}
               key={row.letter+row._id}
               row={row}
               open={!!state.q && i===0}
@@ -522,10 +536,10 @@ export function App(){
         </>
       )}
 
-      <footer>
+      {!idle && <footer>
         English ↔ Falam · A–Z · Pages 1–1672
         {!isOnline && ' · Local review edition'}
-      </footer>
+      </footer>}
     </main>
   )
 }
