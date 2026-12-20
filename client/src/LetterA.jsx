@@ -214,12 +214,6 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
     ?null
     :row.phonetic || row.text.match(/^[^/]{1,70} \/([^/]+)\//)?.[1]
 
-  // Keep source access when structured fields do not account for the printed text.
-  const compact=text=>text.replace(/[^\p{L}\p{N}]/gu,'')
-  let remainder=compact(header || source)
-  for(const part of [phonetic,tag,label,...defs.flatMap(d=>[d.sense,d.sourceText])]){
-    if(part)remainder=remainder.replace(compact(part),'')
-  }
   return (
     <Root className={parent?'related':'entry'}>
       <header>
@@ -326,9 +320,6 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
               {row.phrases.map((p,i)=><p key={i}>{p.text}</p>)}
             </details>
           )}
-
-          {(!defs.length || row.pdfBlocks || remainder || /[▷□]/.test(row.text.slice(1))) &&
-            <details><summary>Original text</summary><p>{row.text}</p></details>}
         </>
       ):(
         <>
