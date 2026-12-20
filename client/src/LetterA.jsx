@@ -129,7 +129,7 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
-export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent}){
+export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false}){
   const [visible,show]=useState(!collapsible || open)
   const [listen,setListen]=useState('')
 
@@ -206,6 +206,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
     suff:'suffix'
   }[tag]
 
+  const leadingUsage=header.match(/^\([^)]+\)/)?.[0]
   const label=header.match(/(?:^|\s)\w+\s+(\[[^\]]+\])\s+1\s/)?.[1]
   const synonyms=Array.isArray(row.synonyms)?row.synonyms.filter(x=>typeof x==='string' && x.trim()):[]
 
@@ -222,7 +223,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
   return (
     <Root className={parent?'related':'entry'}>
       <header>
-        <Heading>{collapsible?
+        <Heading>{compound && <span aria-hidden="true">□ </span>}{collapsible?
           <button className="savedTitle" aria-expanded={visible} onClick={()=>show(!visible)}>
             {row.english}
           </button>:row.english}</Heading>
@@ -256,6 +257,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
       {visible && <>
       {listen && <div role="status">{listen}</div>}
 
+      {leadingUsage && !defs[0]?.sourceText?.startsWith(leadingUsage) &&
+        <div className="usage">{leadingUsage}</div>}
       {phonetic && <div className="pron">/{phonetic}/</div>}
 
       {printedPOS && !defs.length && (
@@ -336,6 +339,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
       {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
       {row.related?.map(child=><Entry key={entryKey(child)} row={child}
         parent={row.english} open={open} rate={rate}/>)}
+      {row.compounds?.map(child=><Entry key={entryKey(child)} row={child}
+        compound parent={row.english} open={open} rate={rate}/>)}
       </>}
     </Root>
   )

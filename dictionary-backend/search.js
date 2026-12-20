@@ -16,6 +16,7 @@ const plain = (head) => normalize(head).replace(/\d+$/, "");
 
 // The PDF ranges use the original per-letter record numbers, not Mongo ObjectIds.
 const {projectRow} = require("./source-sections");
+const squares = require("./compounds.json");
 const ranges = require("./groups.json");
 function families(data) {
   const byId = new Map(data.map(r => [r.letter + ":" + (r.entryId ?? r._id), r]));
@@ -35,7 +36,24 @@ function families(data) {
       for (const row of members) groups.set(row, card);
     }
   }
-  return groups;
+  // Direct compound lookups keep their own card. Only the parent gets the
+  // additional sections, and browsing visits each source record once.
+  const compounds = new Map();
+  const nested = new Set();
+  for (const [letter, links] of Object.entries(squares)) {
+    for (const [main, child] of links) {
+      const root = byId.get(letter + ":" + main);
+      const row = byId.get(letter + ":" + child);
+      if (!root || !row) continue;
+      const parent = groups.get(root) || root;
+      const card = groups.get(row) || row;
+      if (parent === card) continue;
+      if (!compounds.has(parent)) compounds.set(parent, []);
+      compounds.get(parent).push(card);
+      nested.add(card);
+    }
+  }
+  return {groups, compounds, nested};
 }
 
 function makeSearch(data) {
@@ -49,7 +67,7 @@ function makeSearch(data) {
     const example = { ...d.examples[0], english: full };
     return { ...row, definition: [{ ...d, examples: [example] }, ...row.definition.slice(1)] };
   });
-  const groups = families(data);
+  const {groups, compounds, nested} = families(data);
   const index = data.map((row) => {
     const head = normalize(row.english);
 
@@ -94,14 +112,16 @@ function makeSearch(data) {
     };
   });
 
-  const catalog = [...new Set(data.map(row => groups.get(row) || row))];
+  const catalog = [...new Set(data.map(row => groups.get(row) || row))].filter(card => !nested.has(card));
   function paginate(items, page, suggestions = []) {
     const size = 12;
     const pages = Math.max(1, Math.ceil(items.length / size));
     const current = Math.min(pages, Math.max(1, parseInt(page, 10) || 1));
     return {
       suggestions, total: items.length, page: current, pages,
-      items: items.slice((current - 1) * size, current * size)
+      items: items.slice((current - 1) * size, current * size).map(card =>
+        compounds.has(card) ? {...card, compounds: compounds.get(card)} : card
+      )
     };
   }
 

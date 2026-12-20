@@ -18,6 +18,16 @@ for(const word of ['rice','rice-paper']){
   assert.equal(result.items[0].english,word)
   assert.equal(result.items[0].related?.length || 0,0)
 }
+for(const [word,compound] of [['rice','rice-paper'],['ribbon','ribbon development']]){
+  const result=search(word)
+  assert.equal(result.total,1)
+  const section=result.items[0].compounds.find(r=>r.english===compound)
+  assert.deepEqual(section,search(compound).items[0])
+  assert.equal(section.english,compound)
+}
+const seals=search('seal').items
+assert.ok(seals[0].compounds.some(r=>r.english==='sealskin'))
+assert.ok(!seals[1].compounds.some(r=>r.english==='sealskin'))
 assert.ok(search('rice').suggestions.includes('rice-paper'))
 assert.deepEqual(search('seal').items.map(r=>r.english),['seal1','seal2'])
 assert.equal(search('structuralism').items[0].english,'structuralism')
@@ -47,7 +57,7 @@ let count=0
 const browse=search('')
 for(let page=1;page<=browse.pages;page++){
   for(const item of search('','all',page).items){
-    for(const row of [item,...(item.related||[])]){ if(!row.sourceEntryId) count++; ids.add(row.letter+row._id) }
+    for(const row of [item,...(item.compounds||[])].flatMap(r=>[r,...(r.related||[])])){ if(!row.sourceEntryId) count++; ids.add(row.letter+row._id) }
   }
 }
 assert.equal(count,data.length)
