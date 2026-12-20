@@ -422,7 +422,7 @@ body:has(.drawer[open]) {overflow:hidden}
 
 /* Dictionary typography follows the reader's adjustable base size. */
 .reader .entry h2 {font-size:calc(var(--size) + 13px);font-weight:700}
-.reader .related {border-top:1px solid var(--rule);margin-top:18px;padding-top:16px}
+.reader .related {margin-inline-start:clamp(10px,3vw,24px);border-top:1px solid var(--rule);margin-top:18px;padding-top:16px}
 .reader .related h3 {font-size:calc(var(--size) + 4px);line-height:1.25;margin:0;min-width:0}
 .reader .entry .pron {font-size:calc(var(--size) - 3px);color:var(--muted)}
 .pos {

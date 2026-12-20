@@ -24,15 +24,20 @@ function families(data) {
       const members = [];
       for (let id = first; id <= last; id++) members.push(byId.get(letter + ":" + id));
       if (members.some(r => !r)) continue;
-      // Split distinct headwords inside each verified PDF family. A numbered
-      // homonym starts its own family even when the base spelling matches.
-      const sections = new Map();
-      for (const row of members) {
-        const key = plain(row.english);
-        if (!sections.has(key)) sections.set(key, []);
-        sections.get(key).push(row);
+      // The PDF's indented derivatives precede the square-marked compound list.
+      // Keep that list independently searchable, including unmarked continuations.
+      const boundary = members.findIndex((row, i) => i > 0 && /^\s*□/.test(row.text));
+      const end = boundary < 0 ? members.length : boundary;
+      const sections = [members.slice(0, end)];
+      for (const row of members.slice(end)) {
+        const previous = sections.at(-1);
+        if (previous !== sections[0] && plain(previous[0].english) === plain(row.english)) {
+          previous.push(row);
+        } else {
+          sections.push([row]);
+        }
       }
-      for (const rows of sections.values()) {
+      for (const rows of sections) {
         if (rows.length < 2) continue;
         const [parent, ...related] = rows;
         const card = { ...parent, related };

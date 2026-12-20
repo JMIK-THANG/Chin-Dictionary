@@ -221,7 +221,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
   }
   return (
     <Root className={parent?'related':'entry'}>
-      {parent!==row.english && <header>
+      <header>
         <Heading>{collapsible?
           <button className="savedTitle" aria-expanded={visible} onClick={()=>show(!visible)}>
             {row.english}
@@ -251,7 +251,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
         {onFavorite && <button className="star" aria-pressed={favorite}
           aria-label={(favorite?'Remove from favorites: ':'Add to favorites: ')+row.english}
           onClick={()=>onFavorite(row)}><Star active={favorite}/></button>}
-      </header>}
+      </header>
 
       {visible && <>
       {listen && <div role="status">{listen}</div>}
@@ -334,7 +334,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
         </>
       )}
       {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
-      {row.related?.filter(child=>child.english.replace(/\d+$/,'')===row.english.replace(/\d+$/,'')).map(child=><Entry key={entryKey(child)} row={child}
+      {row.related?.map(child=><Entry key={entryKey(child)} row={child}
         parent={row.english} open={open} rate={rate}/>)}
       </>}
     </Root>
