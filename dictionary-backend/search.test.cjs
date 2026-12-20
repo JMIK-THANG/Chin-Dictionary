@@ -2,14 +2,16 @@ const assert=require('node:assert/strict')
 const {makeSearch}=require('./search')
 const data=require('../scripts/output/AZ_pdf_checked_v2.json')
 const search=makeSearch(data)
-for(const word of ['structure','structural','structurally']){
+for(const word of ['structure','structural','structurally','rice','rice-paper']){
   const result=search(word)
   assert.equal(result.total,1)
   const entry=result.items[0]
-  assert.equal(entry.english,'structure')
-  assert.deepEqual(entry.related.map(r=>r.english),['structure','structural','structurally'])
-  assert.ok(entry.related[1].definition[0].examples[0].english.endsWith('rooms bigger.'))
+  assert.equal(entry.english,word)
+  assert.ok((entry.related||[]).every(section=>section.english===word))
 }
+assert.equal(search('structure').items[0].related[0].grammar,'v')
+assert.ok(search('structural').items[0].definition[0].examples[0].english.endsWith('rooms bigger.'))
+assert.ok(search('rice').suggestions.includes('rice-paper'))
 assert.deepEqual(search('seal').items.map(r=>r.english),['seal1','seal2'])
 assert.equal(search('structuralism').items[0].english,'structuralism')
 assert.equal(search('car').total,1)

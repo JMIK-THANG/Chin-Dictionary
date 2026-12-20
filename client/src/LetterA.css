@@ -435,9 +435,20 @@ body:has(.drawer[open]) {overflow:hidden}
 .reader[data-theme="Dark"] .pos {color:#94c6a9}
 @media(prefers-color-scheme:dark){.reader[data-theme="System"] .pos {color:#94c6a9}}
 .reader .entry .sense {margin-top:12px;grid-template-columns:minmax(24px,max-content) minmax(0,1fr);gap:6px}
-.reader .entry .sense + .sense {padding-top:15px;margin-top:15px}
+.reader .entry .sense + .sense {border:0;padding:0;margin-top:18px}
 .reader .meaning,.reader .translated {font-size:var(--size);font-weight:600;font-style:normal;color:var(--ink)}
 .reader .entry .usage,.reader .entry .num {font:400 max(13px,calc(var(--size) - 4px))/1.6 system-ui;color:var(--muted)}
 .reader .entry .examples {margin:4px 0 10px;padding:0 0 0 14px}
 .reader .entry .examples ul {font:italic 400 calc(var(--size) - 2px)/1.55 Georgia,serif;color:var(--muted)}
 .reader .entry .sourceTail {font-style:normal;color:var(--ink)}
+
+.reader .entry header .star {margin-left:auto}
+.reader .entry .examples {border:0;padding-left:4px;margin:6px 0}
+.reader .entry .examples li + li {margin-top:3px}
+.reader .entry .examples .usage {font-style:normal}
+.reader .pos .usage {text-transform:none;letter-spacing:normal}
+.reader .synonyms {margin-top:18px;padding-top:12px;border-top:1px solid var(--rule)}
+@media (max-width:500px) {
+  .reader .entry .sense {grid-template-columns:minmax(16px,max-content) minmax(0,1fr);gap:4px}
+  .reader .entry .sense + .sense {margin-top:14px}
+}

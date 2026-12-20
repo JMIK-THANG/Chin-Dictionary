@@ -15,22 +15,26 @@ function initial(){
   }
 }
 
-export function Example({items,open=true}){
-  return items?.length ? (
-    <details className="sample" open={open}>
-      <summary>{items.length===1?"Example":"Examples"}</summary>
-      <div className="examples">
-      <ul>
-        {items.map((e,i)=>(
-          <li key={i}>
-            {e.english||e}
-            {e.falam && <span className="translated"> · {e.falam}</span>}
-          </li>
-        ))}
-      </ul>
-      </div>
-    </details>
-  ):null
+// Align the extracted example with its original printed fragment so that
+// bracketed labels and explanatory tails survive without classifying words.
+export function Example({items,source}){
+  if(!items?.length)return null
+  const fragments=source?.split('○')
+  return <div className="examples"><ul>
+    {items.map((item,i)=>{
+      const example=item.english||item
+      const part=fragments?.length===items.length?fragments[i].trim():''
+      const at=part.indexOf(example)
+      const prefix=at>0?part.slice(0,at).split(':').pop().trim():''
+      const tail=at>=0?part.slice(at+example.length):''
+      return <li key={i}>
+        {prefix && /^\[[^\]]+\]$/.test(prefix) && <span className="usage">{prefix} </span>}
+        {example}
+        {tail && <span className="sourceTail">{tail}</span>}
+        {item.falam && <span className="translated"> · {item.falam}</span>}
+      </li>
+    })}
+  </ul></div>
 }
 
 function PdfBlocks({row}){
@@ -63,7 +67,7 @@ function PdfBlocks({row}){
 
           {b.examples.length>0 && (
             <div className="examples">
-              <b>{b.examples.length===1?'Example':'Examples'}</b>
+
               <ul>
                 {b.examples.map((e,j)=>{
                   const tail=text
@@ -105,7 +109,7 @@ function suggestions(rows,query){
   const words=new Set()
   for(const row of rows){
     const word=(typeof row==="string"?row:row.english).replace(/\d+$/,'')
-    if(foldWord(word).startsWith(prefix) && foldWord(word)!==prefix)words.add(word)
+    if(foldWord(word).startsWith(prefix) )words.add(word)
   }
   return [...words].slice(0,5)
 }
@@ -127,7 +131,6 @@ function stopTrackingSpeech(){
 
 export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent}){
   const [visible,show]=useState(!collapsible || open)
-  const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
 
   const speak=()=>{
@@ -203,14 +206,19 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
     suff:'suffix'
   }[tag]
 
-  const page=row.page===row.endPage
-    ?row.page
-    :row.page+'–'+row.endPage
+  const label=header.match(/(?:^|\s)\w+\s+(\[[^\]]+\])\s+1\s/)?.[1]
+  const synonyms=Array.isArray(row.synonyms)?row.synonyms.filter(x=>typeof x==='string' && x.trim()):[]
 
   const phonetic=row.noPhonetic
     ?null
     :row.phonetic || row.text.match(/^[^/]{1,70} \/([^/]+)\//)?.[1]
 
+  // Keep source access when structured fields do not account for the printed text.
+  const compact=text=>text.replace(/[^\p{L}\p{N}]/gu,'')
+  let remainder=compact(header || source)
+  for(const part of [phonetic,tag,label,...defs.flatMap(d=>[d.sense,d.sourceText])]){
+    if(part)remainder=remainder.replace(compact(part),'')
+  }
   return (
     <Root className={parent?'related':'entry'}>
       {parent!==row.english && <header>
@@ -240,21 +248,6 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
           </button>
         )}
 
-        <small>
-          {isOnline || location.search.includes('review=') ? (
-            'p. '+page
-          ):(
-            <a
-              className="reviewLink"
-              href={'?review='+row.letter+row._id}
-              onClick={()=>sessionStorage.setItem(
-                'dictionaryReturn','/'+location.search
-              )}
-            >
-              p. {page}
-            </a>
-          )}
-        </small>
         {onFavorite && <button className="star" aria-pressed={favorite}
           aria-label={(favorite?'Remove from favorites: ':'Add to favorites: ')+row.english}
           onClick={()=>onFavorite(row)}><Star active={favorite}/></button>}
@@ -269,10 +262,10 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
         <div className="pos">{printedPOS}</div>
       )}
 
-      {defs.slice(0,expanded?defs.length:2).map((d,i)=>(
+      {defs.map((d,i)=>(
         <React.Fragment key={d.sourceKey || i}>
         {(d.partOfSpeech || printedPOS) && (!i || (d.partOfSpeech || printedPOS)!==(defs[i-1].partOfSpeech || printedPOS)) &&
-          <div className="pos">{d.partOfSpeech || printedPOS}</div>}
+          <div className="pos">{d.partOfSpeech || printedPOS}{i===0 && label && <span className="usage"> {label}</span>}</div>}
         <div className="sense">
           <span className="num">
             {row.pdfBlocks
@@ -298,34 +291,17 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
               <div>{d.englishMeaning}</div>
             )}
 
-            <Example items={d.examples} open={open || i===0}/>
+            <Example items={d.examples} source={d.sourceText}/>
           </div>
         </div>
         </React.Fragment>
       ))}
 
-      {defs.length>2 && (
-        <button
-          className="more"
-          onClick={()=>setExpanded(!expanded)}
-          aria-expanded={expanded}
-        >
-          {expanded
-            ?'Show fewer meanings'
-            :'Show all '+defs.length+' meanings'}
-        </button>
-      )}
-
       {row.pdfBlocks && <PdfBlocks row={row}/>}
 
       {defs.length>0 || row.pdfBlocks ? (
         <>
-          {row.entryExamples.length>0 && (
-            <details>
-              <summary>Other examples</summary>
-              <Example items={row.entryExamples}/>
-            </details>
-          )}
+          <Example items={row.entryExamples}/>
 
           {defs.length>0 &&
             row.references.some(
@@ -348,10 +324,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
             </details>
           )}
 
-          <details>
-            <summary>Full dictionary text</summary>
-            <p>{row.text}</p>
-          </details>
+          {(!defs.length || row.pdfBlocks || remainder) &&
+            <details><summary>Original text</summary><p>{row.text}</p></details>}
         </>
       ):(
         <>
@@ -359,7 +333,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
           <Example items={row.entryExamples}/>
         </>
       )}
-      {row.related?.map(child=><Entry key={entryKey(child)} row={child}
+      {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
+      {row.related?.filter(child=>child.english.replace(/\d+$/,'')===row.english.replace(/\d+$/,'')).map(child=><Entry key={entryKey(child)} row={child}
         parent={row.english} open={open} rate={rate}/>)}
       </>}
     </Root>
@@ -543,9 +518,15 @@ export function App(){
 
         if(abort.signal.aborted)return
 
-        save({...json,state})
+        save(previous=>{
+          if(state.q && state.page>1 && previous?.state.q===state.q && previous.page+1===json.page){
+            return {...json,state,items:[...previous.items,...json.items]}
+          }
+          return {...json,state}
+        })
         fail(false)
 
+        if(state.q)params.set('page','1')
         history.replaceState(null,'','?'+params)
       }catch(e){
         if(e.name!=='AbortError')fail(true)
@@ -560,12 +541,12 @@ export function App(){
 
   useEffect(()=>{
     const q=state.q.trim()
-    if(savedView || !q || result?.state!==state || !result.total)return
+    if(suggest || savedView || !q || result?.state!==state || !result.total)return
     const timer=setTimeout(()=>{
       setRecent(old=>[q,...old.filter(word=>word.toLowerCase()!==q.toLowerCase())].slice(0,6))
     },700)
     return ()=>clearTimeout(timer)
-  },[state,result,savedView])
+  },[state,result,savedView,suggest])
 
   const words=suggest && result?.state===state?suggestions(result.suggestions ?? result.items,state.q):[]
   const change=patch=>{
@@ -622,7 +603,9 @@ export function App(){
             value={savedView?filter:state.q}
             maxLength={150}
             onKeyDown={e=>{
-              if(e.key==='Enter' || e.key==='Escape')setSuggest(false)
+              if(savedView || e.nativeEvent.isComposing)return
+              if(e.key==='Enter'){setSuggest(false);e.currentTarget.blur()}
+              if(e.key==='Escape')change({q:''})
             }}
             onChange={e=>{
               if(savedView)return setFilter(e.target.value)
@@ -667,7 +650,9 @@ export function App(){
               <span aria-hidden="true">↖</span>
             </button>)}
           </section>}
-          <div className="meta" role="status">
+          {suggest && !words.length && <button className="prior" onClick={()=>setSuggest(false)}>Search for “{state.q}”</button>}
+          {!suggest && <>
+          {!state.q && <div className="meta" role="status">
             <span>
               {result.total.toLocaleString('en-US')}{' '}
               {result.total===1?'entry':'entries'}
@@ -679,7 +664,7 @@ export function App(){
                 <button aria-label="Next page" disabled={result.page===result.pages} onClick={()=>turn(result.page+1)}>›</button>
               </span>
             )}
-          </div>
+          </div>}
 
           {!result.total && (
             <p>
@@ -703,7 +688,9 @@ export function App(){
             />
           ))}
 
-          {result.pages>1 && (
+          {state.q && result.page<result.pages &&
+            <button className="more" onClick={()=>change({page:result.page+1})}>Show more matches</button>}
+          {!state.q && result.pages>1 && (
             <div className="pager">
               <button
                 disabled={result.page===1}
@@ -722,6 +709,7 @@ export function App(){
               </button>
             </div>
           )}
+          </>}
         </>
       )}
 

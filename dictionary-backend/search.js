@@ -24,9 +24,20 @@ function families(data) {
       const members = [];
       for (let id = first; id <= last; id++) members.push(byId.get(letter + ":" + id));
       if (members.some(r => !r)) continue;
-      const [parent, ...related] = members;
-      const card = { ...parent, related };
-      for (const row of members) groups.set(row, card);
+      // Split distinct headwords inside each verified PDF family. A numbered
+      // homonym starts its own family even when the base spelling matches.
+      const sections = new Map();
+      for (const row of members) {
+        const key = plain(row.english);
+        if (!sections.has(key)) sections.set(key, []);
+        sections.get(key).push(row);
+      }
+      for (const rows of sections.values()) {
+        if (rows.length < 2) continue;
+        const [parent, ...related] = rows;
+        const card = { ...parent, related };
+        for (const row of rows) groups.set(row, card);
+      }
     }
   }
   return groups;
@@ -171,6 +182,12 @@ function makeSearch(data) {
 
     // Rank each record independently, then paginate unique PDF entries.
     const suggestions = [];
+    if (mode !== "fa") {
+      for (const {row} of found) {
+        if (plain(row.english).startsWith(q)) suggestions.push(row.english);
+        if (suggestions.length === 12) break;
+      }
+    }
     if (q) {
       const exact = found.filter(({row}) =>
         mode !== "fa" && [normalize(row.english), plain(row.english)].includes(q));
@@ -186,10 +203,6 @@ function makeSearch(data) {
           found = prefixes;
         } else {
           found = found.filter(hit => hit.rank <= (best <= 3 ? 3 : 7));
-        }
-        for (const {row} of found) {
-          if (plain(row.english).startsWith(q)) suggestions.push(row.english);
-          if (suggestions.length === 12) break;
         }
       }
     }
