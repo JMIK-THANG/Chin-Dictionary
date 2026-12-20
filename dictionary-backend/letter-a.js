@@ -342,7 +342,7 @@ async function main() {
     });
     next();
   });
-  require("./review")(app, data, libraries, makeSearch, search);
+  require("./review")(app, data, libraries, require("./search").makeSearch, null);
   app.get("/", (req, res) => res.sendFile(path.join(root, "letter-a.html")));
   app.use(express.static(root));
   app.listen(port, "127.0.0.1", () => console.log("http://127.0.0.1:" + port));

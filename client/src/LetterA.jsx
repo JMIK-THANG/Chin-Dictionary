@@ -24,7 +24,7 @@ export function Example({items,open=true}){
         {items.map((e,i)=>(
           <li key={i}>
             {e.english||e}
-            {e.falam && <span> · {e.falam}</span>}
+            {e.falam && <span className="translated"> · {e.falam}</span>}
           </li>
         ))}
       </ul>
@@ -59,7 +59,7 @@ function PdfBlocks({row}){
         <span className="num">{label}</span>
         <div>
           {b.kind==='reference' && <b>See also </b>}
-          {before}
+          {before.trim()!==':' && before}
 
           {b.examples.length>0 && (
             <div className="examples">
@@ -74,7 +74,7 @@ function PdfBlocks({row}){
                   return (
                     <li key={j}>
                       {e}
-                      {tail && <span> {tail}</span>}
+                      {tail && <span className="sourceTail"> {tail}</span>}
                     </li>
                   )
                 })}
@@ -104,7 +104,7 @@ function suggestions(rows,query){
   if(!prefix)return []
   const words=new Set()
   for(const row of rows){
-    const word=row.english.replace(/\d+$/,'')
+    const word=(typeof row==="string"?row:row.english).replace(/\d+$/,'')
     if(foldWord(word).startsWith(prefix) && foldWord(word)!==prefix)words.add(word)
   }
   return [...words].slice(0,5)
@@ -125,7 +125,7 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
-export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}){
+export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent}){
   const [visible,show]=useState(!collapsible || open)
   const [expanded,setExpanded]=useState(open)
   const [listen,setListen]=useState('')
@@ -174,6 +174,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
     }
   }
 
+  const Root=parent?'section':'article'
+  const Heading=parent?'h3':'h2'
   const defs=row.definition
   const source=row.text.replace(/^[▷□]\s*/,'')
   const header=source.startsWith(row.english+' ')
@@ -210,12 +212,12 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
     :row.phonetic || row.text.match(/^[^/]{1,70} \/([^/]+)\//)?.[1]
 
   return (
-    <article>
-      <header>
-        <h2>{collapsible?
+    <Root className={parent?'related':'entry'}>
+      {parent!==row.english && <header>
+        <Heading>{collapsible?
           <button className="savedTitle" aria-expanded={visible} onClick={()=>show(!visible)}>
             {row.english}
-          </button>:row.english}</h2>
+          </button>:row.english}</Heading>
 
         {visible && 'speechSynthesis' in window && (
           <button
@@ -256,19 +258,22 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
         {onFavorite && <button className="star" aria-pressed={favorite}
           aria-label={(favorite?'Remove from favorites: ':'Add to favorites: ')+row.english}
           onClick={()=>onFavorite(row)}><Star active={favorite}/></button>}
-      </header>
+      </header>}
 
       {visible && <>
       {listen && <div role="status">{listen}</div>}
 
       {phonetic && <div className="pron">/{phonetic}/</div>}
 
-      {printedPOS && !defs.some(d=>d.partOfSpeech) && (
-        <em>{printedPOS}</em>
+      {printedPOS && !defs.length && (
+        <div className="pos">{printedPOS}</div>
       )}
 
       {defs.slice(0,expanded?defs.length:2).map((d,i)=>(
-        <div className="sense" key={d.sourceKey}>
+        <React.Fragment key={d.sourceKey || i}>
+        {(d.partOfSpeech || printedPOS) && (!i || (d.partOfSpeech || printedPOS)!==(defs[i-1].partOfSpeech || printedPOS)) &&
+          <div className="pos">{d.partOfSpeech || printedPOS}</div>}
+        <div className="sense">
           <span className="num">
             {row.pdfBlocks
               ?d.sense || '·'
@@ -284,7 +289,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
               <strong>{d.phraseContext} </strong>
             )}
 
-            {d.partOfSpeech && <em>{d.partOfSpeech} </em>}
+
 
             {d.falamMeaning ? <strong className="meaning">{d.falamMeaning}</strong> : d.englishMeaning}
             {d.usage && <div className="usage">{d.usage}</div>}
@@ -293,9 +298,10 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
               <div>{d.englishMeaning}</div>
             )}
 
-            <Example items={d.examples} open={i===0}/>
+            <Example items={d.examples} open={open || i===0}/>
           </div>
         </div>
+        </React.Fragment>
       ))}
 
       {defs.length>2 && (
@@ -353,8 +359,10 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false}
           <Example items={row.entryExamples}/>
         </>
       )}
+      {row.related?.map(child=><Entry key={entryKey(child)} row={child}
+        parent={row.english} open={open} rate={rate}/>)}
       </>}
-    </article>
+    </Root>
   )
 }
 
@@ -473,7 +481,7 @@ export function App(){
   const [suggest,setSuggest]=useState(false)
   const [storageError,setStorageError]=useState(false)
   const savedIds=new Set(favorites.map(entryKey))
-  const matching=favorites.filter(row=>foldWord(row.english+' '+row.text).includes(foldWord(filter.trim())))
+  const matching=favorites.filter(row=>[row,...(row.related||[])].some(item=>foldWord(item.english+' '+item.text).includes(foldWord(filter.trim()))))
   const toggleFavorite=row=>{
     const id=entryKey(row)
     const next=savedIds.has(id)?favorites.filter(item=>entryKey(item)!==id):[row,...favorites]
@@ -559,7 +567,7 @@ export function App(){
     return ()=>clearTimeout(timer)
   },[state,result,savedView])
 
-  const words=suggest && result?.state===state?suggestions(result.items,state.q):[]
+  const words=suggest && result?.state===state?suggestions(result.suggestions ?? result.items,state.q):[]
   const change=patch=>{
     setSuggest(false)
     fail(false)

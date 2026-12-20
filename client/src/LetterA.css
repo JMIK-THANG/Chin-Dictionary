@@ -419,3 +419,25 @@ body:has(.drawer[open]) {overflow:hidden}
 .sampleText {font-family:Georgia,serif;border-bottom:1px solid var(--rule);padding:12px 0 20px}
 .sampleText b {font-size:1.6em}
 @media(max-width:350px){.modes button {flex-direction:column}}
+
+/* Dictionary typography follows the reader's adjustable base size. */
+.reader .entry h2 {font-size:calc(var(--size) + 13px);font-weight:700}
+.reader .related {border-top:1px solid var(--rule);margin-top:18px;padding-top:16px}
+.reader .related h3 {font-size:calc(var(--size) + 4px);line-height:1.25;margin:0;min-width:0}
+.reader .entry .pron {font-size:calc(var(--size) - 3px);color:var(--muted)}
+.pos {
+  margin:14px 0 6px;
+  font:italic 600 max(13px,calc(var(--size) - 4px))/1.4 Georgia,serif;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:#426b55;
+}
+.reader[data-theme="Dark"] .pos {color:#94c6a9}
+@media(prefers-color-scheme:dark){.reader[data-theme="System"] .pos {color:#94c6a9}}
+.reader .entry .sense {margin-top:12px;grid-template-columns:minmax(24px,max-content) minmax(0,1fr);gap:6px}
+.reader .entry .sense + .sense {padding-top:15px;margin-top:15px}
+.reader .meaning,.reader .translated {font-size:var(--size);font-weight:600;font-style:normal;color:var(--ink)}
+.reader .entry .usage,.reader .entry .num {font:400 max(13px,calc(var(--size) - 4px))/1.6 system-ui;color:var(--muted)}
+.reader .entry .examples {margin:4px 0 10px;padding:0 0 0 14px}
+.reader .entry .examples ul {font:italic 400 calc(var(--size) - 2px)/1.55 Georgia,serif;color:var(--muted)}
+.reader .entry .sourceTail {font-style:normal;color:var(--ink)}
