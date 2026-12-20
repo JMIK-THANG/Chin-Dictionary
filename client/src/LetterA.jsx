@@ -324,7 +324,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
             </details>
           )}
 
-          {(!defs.length || row.pdfBlocks || remainder) &&
+          {(!defs.length || row.pdfBlocks || remainder || /[▷□]/.test(row.text.slice(1))) &&
             <details><summary>Original text</summary><p>{row.text}</p></details>}
         </>
       ):(

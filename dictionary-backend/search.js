@@ -15,6 +15,7 @@ const fold = (text) =>
 const plain = (head) => normalize(head).replace(/\d+$/, "");
 
 // The PDF ranges use the original per-letter record numbers, not Mongo ObjectIds.
+const {projectRow} = require("./source-sections");
 const ranges = require("./groups.json");
 function families(data) {
   const byId = new Map(data.map(r => [r.letter + ":" + (r.entryId ?? r._id), r]));
@@ -22,27 +23,16 @@ function families(data) {
   for (const [letter, spans] of Object.entries(ranges)) {
     for (const [first, last] of spans) {
       const members = [];
-      for (let id = first; id <= last; id++) members.push(byId.get(letter + ":" + id));
+      for (let id = first; id <= last; id++) {
+        const key = letter + ":" + id;
+        members.push(byId.get(key));
+        if (byId.has(key + ":1")) members.push(byId.get(key + ":1"));
+      }
       if (members.some(r => !r)) continue;
-      // The PDF's indented derivatives precede the square-marked compound list.
-      // Keep that list independently searchable, including unmarked continuations.
-      const boundary = members.findIndex((row, i) => i > 0 && /^\s*□/.test(row.text));
-      const end = boundary < 0 ? members.length : boundary;
-      const sections = [members.slice(0, end)];
-      for (const row of members.slice(end)) {
-        const previous = sections.at(-1);
-        if (previous !== sections[0] && plain(previous[0].english) === plain(row.english)) {
-          previous.push(row);
-        } else {
-          sections.push([row]);
-        }
-      }
-      for (const rows of sections) {
-        if (rows.length < 2) continue;
-        const [parent, ...related] = rows;
-        const card = { ...parent, related };
-        for (const row of rows) groups.set(row, card);
-      }
+      // The generator has already separated square-marked compounds.
+      const [parent, ...related] = members;
+      const card = { ...parent, related };
+      for (const row of members) groups.set(row, card);
     }
   }
   return groups;
@@ -50,7 +40,7 @@ function families(data) {
 
 function makeSearch(data) {
   // The verified italic example on p. 1419 continues past the extracted comma.
-  data = data.map(row => {
+  data = data.flatMap(projectRow).map(row => {
     const d = row.definition?.[0];
     if (row.letter !== "S" || row.page !== 1419 || row.english !== "structural" ||
         d?.examples?.length !== 1 || !d.examples[0].english) return row;
