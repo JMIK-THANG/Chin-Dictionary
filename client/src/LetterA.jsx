@@ -685,8 +685,14 @@ export function App(){
   }
 
   return (
-    <main className="reader" data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
-      <h1>{savedView?'Favorites':<>English <span>↔</span> Falam Dictionary</>}</h1>
+    <main className="reader" data-landing={!savedView && (idle || suggest)} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
+      <h1>{savedView?'Favorites':<>
+        <svg className="readerBook" viewBox="0 0 80 52" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" aria-hidden="true">
+          <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
+          <path d="M9 11H3V46H34Q40 52 46 46H77V11H71"/>
+        </svg>
+        English <span>↔</span> Falam <span className="dictionaryTitle">Dictionary</span>
+      </>}</h1>
       <header className="readerNav">
         <Menu {...{settings,update,fontSize,sizeKey,savedView,change,recent,setRecent,state}}
           setSavedView={value=>{setFilter('');setSavedView(value)}}/>
@@ -745,13 +751,19 @@ export function App(){
               ×
             </button>
           )}
-          {!savedView && <button className="submitWord" onClick={()=>{
+          {!savedView && <button className="submitWord" aria-label="Search" onClick={()=>{
             if(!state.q.trim())document.getElementById('query').focus()
             else setSuggest(false)
-          }}>Search</button>}
+          }}>
+            <span>Search</span>
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>
+            </svg>
+          </button>}
         </div>
       </div>
 
+      {idle && !savedView && <p className="searchHint">Search any word in English or Falam.</p>}
       <div className="readingPane">
       {storageError && <p role="alert">Could not update favorites. Check browser storage or free up space.</p>}
       {savedView?(

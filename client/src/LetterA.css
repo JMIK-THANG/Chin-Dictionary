@@ -650,3 +650,62 @@ main.reader {
 .prefs input {accent-color:#1687e2}
 .prefs input:focus-visible {outline-color:#1687e2}
 .prefs .sampleText {background:light-dark(#edf5ff,#152c42)}
+
+.readerBook,.searchHint,.submitWord svg {display:none}
+.reader > h1 .dictionaryTitle {color:inherit}
+
+@media (max-width:720px) {
+  main.reader {
+    --scene:clamp(266px,82vw,400px);
+    --wine:#990023;
+    --navy:#09224b;
+    background:color-mix(in srgb,var(--paper) 95%,#dd9866);
+  }
+  .reader::before {
+    height:var(--scene);
+    clip-path:none;
+    background:#e6efff url('./chin-sunrise.webp') center / 100% 100% no-repeat;
+    mask-image:linear-gradient(black 72%,transparent);
+  }
+  .reader .readerNav > button:first-child {
+    margin:10px 0 0;
+    background:#082956f2;
+    color:white;
+  }
+  .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#163e70}
+  .readerNav .reviewLink {color:var(--navy)}
+  .reader > h1,.reader > h1 span {color:var(--navy);text-shadow:0 1px 5px #fff}
+  .reader[data-landing=true] > h1 {
+    height:calc(var(--scene) * .815);
+    padding:calc(var(--scene) * .17) 0 0;
+    font-size:clamp(23px,7.25vw,36px);
+    line-height:1.08;
+  }
+  .reader[data-landing=true] .readerBook {
+    display:block;
+    width:clamp(48px,15vw,76px);
+    margin:0 auto 7px;
+    color:var(--wine);
+  }
+  .reader[data-landing=true] .dictionaryTitle {display:block}
+  .reader[data-landing=true] > h1::after {
+    content:"";display:block;width:20%;max-width:90px;height:3px;
+    border-radius:3px;margin:12px auto 0;background:var(--wine);
+  }
+  .reader[data-landing=false]::before {height:184px;background-position:center 58%;background-size:cover}
+  .reader[data-landing=false] > h1 {padding-top:60px}
+  .reader .field {
+    border-radius:40px;padding:4px 5px 4px 16px;gap:7px;
+    box-shadow:0 6px 18px #10254b38;
+  }
+  .reader .field:focus-within {box-shadow:0 0 0 2px var(--wine),0 6px 18px #10254b30}
+  .reader .field .submitWord {
+    display:grid;place-items:center;background:var(--wine);
+    width:50px;height:40px;padding:0;border-radius:25px;flex:none;
+  }
+  .reader .field .submitWord:hover {background:#77001a}
+  .reader .submitWord span {display:none}
+  .reader .submitWord svg {display:block}
+  .reader .searchHint {display:block;text-align:center;font:italic 15px/1.4 Georgia,serif;margin:9px 0}
+  .reader[data-landing=true] .search {max-width:510px;width:96%}
+}
