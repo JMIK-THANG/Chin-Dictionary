@@ -466,7 +466,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
   const current=savedView?'Favorites':state.letter || state.browse?'Browse A–Z':'Search'
   return <>
     <button ref={trigger} aria-expanded={expanded} aria-controls="dictionary-menu"
-      aria-label="Menu" aria-haspopup="dialog" onClick={toggleMenu}><Icon name="Menu"/><span>Menu</span></button>
+      aria-label="Menu" aria-haspopup="dialog" onClick={toggleMenu}><Icon name="Menu"/></button>
     <dialog ref={dialog} id="dictionary-menu" onClose={()=>setExpanded(false)} aria-label={panel || 'Main menu'} className="drawer"
       onCancel={e=>{e.preventDefault();close()}}
       onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>

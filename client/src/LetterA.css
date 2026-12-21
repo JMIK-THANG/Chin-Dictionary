@@ -502,6 +502,7 @@ main.reader {
   padding:0 24px 64px;
   background:color-mix(in srgb,var(--paper) 96%,#2463ae);
   --accent:#2467dd;
+  --reader-width:960px;
 }
 .reader::before {
   content:"";
@@ -513,7 +514,7 @@ main.reader {
   clip-path:ellipse(78% 100% at 50% 0);
 }
 .readerNav {
-  max-width:840px;
+  max-width:var(--reader-width);
   margin:auto;
   min-height:56px;
   justify-content:space-between;
@@ -531,7 +532,7 @@ main.reader {
   letter-spacing:-.025em;
 }
 .reader > h1 span {color:#a9ccff}
-.reader .search,.readingPane {max-width:840px;margin:auto}
+.reader .search,.readingPane {max-width:var(--reader-width);margin:auto}
 .reader .field {margin:0;padding:5px 5px 5px 18px;border:0;border-radius:15px;min-height:58px}
 .reader .field:focus-within {box-shadow:0 0 0 3px #88b8ff}
 .reader .field > svg {flex:none;color:var(--muted)}
@@ -552,7 +553,6 @@ main.reader {
   main.reader {padding:0 12px 32px}
   .readerNav {position:absolute;inset:0 12px auto;min-height:54px}
   .readerNav > button:first-child {width:44px;justify-content:center}
-  .readerNav > button:first-child span {display:none}
   .reader > h1 {font-size:clamp(20px,6vw,30px);padding:54px 0 18px}
   .reader::before {height:236px;clip-path:ellipse(95% 100% at 50% 0)}
   .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
@@ -564,17 +564,32 @@ main.reader {
   .reader .field > svg {display:none}
 }
 
-.readerNav > button:first-child {margin-left:-10px}
+.readerNav > button:first-child {
+  width:44px;
+  padding:6px;
+  justify-content:center;
+  background:#ffffff1f;
+}
+.readerNav > button:first-child svg {width:30px;height:30px;stroke-width:2.2}
+.reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#ffffff38}
 .drawer nav span {white-space:nowrap}
 @media (min-width:1172px) {
-  /* 260px panel + 24px gap + 840px reader, with 24px outer gutters. */
-  main.reader {padding-left:clamp(24px,1480px - 100%,308px)}
+  /* Reserve the left gutter for the panel until the reader can center freely. */
+  main.reader {
+    --panel-width:260px;
+    --panel-space:calc(var(--panel-width) + 24px);
+    padding-left:clamp(24px, var(--reader-width) + 2 * var(--panel-space) + 72px - 100%, var(--panel-space) + 24px);
+  }
   .readerNav {position:relative}
-  .readerNav > button:first-child {margin-left:-294px}
+  .readerNav > button:first-child {
+    position:absolute;
+    left:calc(var(--panel-width) / 2 - var(--panel-space));
+    transform:translateX(-50%);
+  }
   .readerNav .drawer {
     position:absolute;
-    inset:100% auto auto -284px;
-    width:260px;
+    inset:100% auto auto calc(-1 * var(--panel-space));
+    width:var(--panel-width);
     height:auto;
     max-height:calc(100dvh - 170px);
     padding:4px 12px 14px;
