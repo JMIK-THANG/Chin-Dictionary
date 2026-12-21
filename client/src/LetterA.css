@@ -600,3 +600,12 @@ main.reader {
 
 .drawer button[aria-label="Close menu"] {border:0;border-radius:50%;outline:none}
 .drawer button[aria-label="Close menu"]:focus-visible {background:var(--soft);color:var(--accent)}
+
+/* Settings colors */
+.drawer:has(.prefs) .bar {background:#187bc0;border-color:#187bc0}
+.drawer:has(.prefs) .bar :is(h2,button) {color:white;background:transparent}
+.prefs .modes {border-color:#218ade;background:light-dark(#edf5ff,#152c42)}
+.prefs .modes button[aria-pressed=true] {background:#0875cf;color:white}
+.prefs input {accent-color:#1687e2}
+.prefs input:focus-visible {outline-color:#1687e2}
+.prefs .sampleText {background:light-dark(#edf5ff,#152c42)}
