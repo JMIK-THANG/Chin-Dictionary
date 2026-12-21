@@ -388,7 +388,17 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
   const dialog=React.useRef(null)
   const [panel,setPanel]=useState('')
   const [warning,warn]=useState(false)
-  const close=()=>dialog.current.close()
+  const close=async()=>{
+    const menu=dialog.current
+    if(!menu.open || menu.classList.contains('closing'))return
+
+    // Keep the dialog visible until the CSS slide finishes.
+    menu.classList.add('closing')
+    const animations=menu.getAnimations?.() ?? []
+    await Promise.allSettled(animations.map(animation=>animation.finished))
+    menu.close()
+    menu.classList.remove('closing')
+  }
   const search=(q,letter='')=>{
     setSavedView(false)
     change({q,letter:letter==='All'?'':letter,browse:letter==='All'})
@@ -406,6 +416,7 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
   return <>
     <button aria-label="Open menu" onClick={()=>{setPanel('');dialog.current.showModal()}}><Icon name="Menu"/></button>
     <dialog ref={dialog} aria-label={panel || 'Main menu'} className="drawer"
+      onCancel={e=>{e.preventDefault();close()}}
       onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
       <header className="bar">
         {panel && <button aria-label="Back" onClick={()=>setPanel('')}><Icon name="Back"/></button>}

@@ -402,6 +402,28 @@ body:has(.drawer[open]) {overflow:hidden}
   font:16px/1.4 system-ui,sans-serif;
 }
 .drawer::backdrop {background:#0007}
+
+/* The drawer starts and ends off screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .drawer {
+    overflow-x:hidden;
+    transition:transform 260ms ease;
+  }
+  .drawer::backdrop {transition:background-color 260ms ease}
+
+  @starting-style {
+    .drawer[open] {transform:translateX(-100%)}
+    .drawer[open]::backdrop {background-color:transparent}
+  }
+  .drawer.closing {transform:translateX(-100%)}
+  .drawer.closing::backdrop {background-color:transparent}
+
+  .drawer .prefs {animation:settings-in 250ms ease-out}
+}
+@keyframes settings-in {
+  from {transform:translateX(100%)}
+  to {transform:translateX(0)}
+}
 .drawer .bar h2:first-child {grid-column:1/3;text-align:left}
 .drawer nav,.letters {margin-top:18px}
 .drawer nav button,.modes button {display:flex;align-items:center;gap:13px;font:500 16px system-ui;min-height:48px}
