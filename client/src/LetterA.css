@@ -569,14 +569,17 @@ main.reader {
 .readerNav > button:first-child svg {width:30px;height:30px;stroke-width:2.2}
 .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#ffffff38}
 .drawer nav span {white-space:nowrap}
-@media (min-width:1172px) {
+@media (min-width:1024px) {
   /* Reserve the left gutter for the panel until the reader can center freely. */
   main.reader {
-    --panel-width:260px;
+    --panel-width:clamp(300px,24vw,340px);
+    --title-height:86px;
+    --nav-height:clamp(100px,9vw,150px);
     --panel-space:calc(var(--panel-width) + 24px);
     padding-left:clamp(24px, var(--reader-width) + 2 * var(--panel-space) + 72px - 100%, var(--panel-space) + 24px);
   }
-  .readerNav {position:relative}
+  .reader > h1 {height:var(--title-height)}
+  .readerNav {position:relative;height:var(--nav-height)}
   .readerNav > button:first-child {
     position:absolute;
     left:calc(var(--panel-width) / 2 - var(--panel-space));
@@ -586,8 +589,10 @@ main.reader {
     position:absolute;
     inset:100% auto auto calc(-1 * var(--panel-space));
     width:var(--panel-width);
-    height:auto;
-    max-height:calc(100dvh - 170px);
+    height:calc(100dvh - var(--title-height) - var(--nav-height));
+    max-height:none;
+    overflow-y:auto;
+    overscroll-behavior:contain;
     padding:4px 12px 14px;
     border-radius:16px;
     box-shadow:0 8px 34px #001d501c,0 0 0 1px #7792bb25;
@@ -599,7 +604,7 @@ main.reader {
   .drawer .prior {min-width:0}
   .drawer .prior svg {width:20px}
 }
-@media (min-width:1172px) and (prefers-reduced-motion:no-preference) {
+@media (min-width:1024px) and (prefers-reduced-motion:no-preference) {
   .readerNav .drawer {transition:opacity 180ms ease,transform 200ms ease}
   @starting-style {
     .readerNav .drawer[open] {opacity:0;transform:translateX(-16px)}
@@ -713,13 +718,11 @@ main.reader {
   }
   .reader > h1 span {color:inherit}
   .reader .readerBook {display:block;width:1.44em;margin-right:.14em}
-  .readerNav {min-height:clamp(100px,9vw,150px);align-items:flex-end;padding-bottom:8px}
+  .readerNav {min-height:var(--nav-height,100px);align-items:flex-end;padding-bottom:8px}
   .readerNav > button:first-child {background:#082956e8}
   .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#15385e}
   .readerNav .reviewLink {background:#082956de;padding:6px 10px;border-radius:8px}
   .reader .field {box-shadow:0 5px 20px #24192038}
-  .reader .field .submitWord {background:#86132a}
-  .reader .field .submitWord:hover {background:#650d20}
   .readerNav .drawer:has(> nav) {
     background-color:color-mix(in srgb,var(--paper) 88%,#e2a652);
     background-image:linear-gradient(to bottom,color-mix(in srgb,var(--paper) 88%,#e2a652),transparent 70%),
@@ -727,7 +730,7 @@ main.reader {
     background-position:right bottom;
     background-repeat:no-repeat;
     background-size:100% 210px,auto 210px;
-    padding-bottom:174px;
+    padding-bottom:clamp(100px,100dvh - 540px,174px);
   }
   .drawer nav button[aria-current=page] {background:color-mix(in srgb,var(--paper) 68%,#edac4c)}
 }

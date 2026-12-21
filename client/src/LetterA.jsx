@@ -424,14 +424,14 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
     const menu=dialog.current
     if(menu.open)return close()
     setPanel('')
-    if(window.matchMedia('(min-width: 1172px)').matches)menu.show()
+    if(window.matchMedia('(min-width: 1024px)').matches)menu.show()
     else menu.showModal()
     setExpanded(true)
   }
 
   useEffect(()=>{
     if(!expanded)return
-    const desktop=window.matchMedia('(min-width: 1172px)')
+    const desktop=window.matchMedia('(min-width: 1024px)')
     const dismiss=e=>{
       if(!desktop.matches)return
       if(e.type==='keydown'){

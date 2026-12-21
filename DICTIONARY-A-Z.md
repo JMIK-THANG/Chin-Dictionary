@@ -2,7 +2,7 @@
 
 Open Start-Dictionary.cmd with local MongoDB running. Search either language in the same box. Clear the search to browse by letter.
 
-The C chapter is from Downloads. D through Z are from the [English to Falam chapter list](https://chin-dictionary.com/english-falam-dictionary/). No sidebar dictionaries, preface or appendix were imported. Keep the source PDFs and output directory private.
+The C chapter is from Downloads. D through Z are from the English to Falam chapter list. No sidebar dictionaries, preface or appendix were imported. Keep the source PDFs and output directory private.
 
 ## C through Z PDF review V2
 
