@@ -402,7 +402,7 @@ function Icon({name}){
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
 }
 
-function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,state}){
+function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,recent,setRecent,state}){
   const dialog=React.useRef(null)
   const trigger=React.useRef(null)
   const [expanded,setExpanded]=useState(false)
@@ -510,8 +510,8 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
           {['Light','Dark','System'].map(theme=><button key={theme} aria-pressed={settings.theme===theme}
             onClick={()=>adjust({theme})}><Icon name={theme}/>{theme}</button>)}
         </div>
-        <label htmlFor="size">Font size <span>{settings.size} px</span></label>
-        <input id="size" type="range" min="14" max="26" value={settings.size} onChange={e=>adjust({size:+e.target.value})}/>
+        <label htmlFor="size">Font size <span>{fontSize} px</span></label>
+        <input id="size" type="range" min="14" max="26" value={fontSize} onChange={e=>adjust({[sizeKey]:+e.target.value})}/>
         <div className="sampleText"><b>car</b><br/><i>noun</i> mawṭawka</div>
         <label htmlFor="speed">Voice speed <span>{settings.speed.toFixed(2)}×</span></label>
         <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value={settings.speed} onChange={e=>adjust({speed:+e.target.value})}/>
@@ -544,6 +544,18 @@ function WaterPreview({rows,rate,savedIds,onFavorite}){
 
 export function App(){
   const [settings,update]=useState(preferences)
+  const [mobile,setMobile]=useState(()=>window.matchMedia?.('(max-width: 720px)').matches ?? false)
+  useEffect(()=>{
+    const screen=window.matchMedia?.('(max-width: 720px)')
+    if(!screen)return
+    const resize=()=>setMobile(screen.matches)
+    screen.addEventListener('change',resize)
+    return ()=>screen.removeEventListener('change',resize)
+  },[])
+  const sizeKey=mobile?'mobileSize':'size'
+  const fontSize=mobile
+    ? (Number.isInteger(settings.mobileSize) && settings.mobileSize>=14 && settings.mobileSize<=26 ? settings.mobileSize : 16)
+    : settings.size
   useEffect(()=>{
     window.speechSynthesis?.getVoices()
   },[])
@@ -673,10 +685,10 @@ export function App(){
   }
 
   return (
-    <main className="reader" data-theme={settings.theme} style={{'--size':settings.size+'px'}}>
+    <main className="reader" data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
       <h1>{savedView?'Favorites':<>English <span>↔</span> Falam Dictionary</>}</h1>
       <header className="readerNav">
-        <Menu {...{settings,update,savedView,change,recent,setRecent,state}}
+        <Menu {...{settings,update,fontSize,sizeKey,savedView,change,recent,setRecent,state}}
           setSavedView={value=>{setFilter('');setSavedView(value)}}/>
 
         {!isOnline && (
@@ -748,14 +760,7 @@ export function App(){
           {matching.map((row,i)=><Entry key={entryKey(row)} row={row} open={i===0}
             rate={settings.speed} favorite collapsible onFavorite={toggleFavorite}/>)}
         </section>
-      ):idle?(
-        recent.length>0 && <div className="browseHome">
-            <h2>Recent searches</h2>
-            {recent.map(word=><button key={word} className="prior" onClick={()=>change({q:word,letter:'',browse:false})}>
-              {word}<span aria-hidden="true">↖</span>
-            </button>)}
-        </div>
-      ):error?(
+      ):idle?null:error?(
         <p role="alert">
           Search unavailable.{' '}
           <button onClick={()=>retry(attempt+1)}>
