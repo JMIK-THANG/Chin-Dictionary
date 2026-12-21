@@ -93,7 +93,17 @@ function PdfBlocks({row}){
 
 const favoriteKey='dictionaryFavorites.v1'
 const entryKey=row=>row.letter+':'+(row.entryId ?? row._id)
-const foldWord=word=>word.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+// Match dictionary-backend/search.js for suggestions and saved entries.
+const foldWord = (text) =>
+  String(text ?? "")
+    .normalize("NFD")
+    .toLowerCase()
+    .replace(/\p{M}/gu, "")
+    .replace(/['‘’ʼ＇]/gu, "")
+    .replace(/[\u00ad\u200b]/gu, "")
+    .replace(/[‐‑‒–—−]/gu, "-")
+    .replace(/\s+/gu, "")
+    .replace(/(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, "");
 
 function loadFavorites(){
   try{
@@ -103,13 +113,23 @@ function loadFavorites(){
   return []
 }
 
+function highlightPrefix(word,query){
+  const prefix=foldWord(query)
+  let end=0
+  for(const ch of word){
+    end+=ch.length
+    if(foldWord(word.slice(0,end))===prefix)break
+  }
+  return <><strong>{word.slice(0,end)}</strong>{word.slice(end)}</>
+}
+
 function suggestions(rows,query){
   const prefix=foldWord(query.trim())
   if(!prefix)return []
   const words=new Set()
   for(const row of rows){
     const word=(typeof row==="string"?row:row.english).replace(/\d+$/,'')
-    if(foldWord(word).startsWith(prefix) )words.add(word)
+    if(foldWord(word).startsWith(prefix))words.add(word)
   }
   return [...words].slice(0,5)
 }
@@ -452,7 +472,8 @@ export function App(){
   const [suggest,setSuggest]=useState(false)
   const [storageError,setStorageError]=useState(false)
   const savedIds=new Set(favorites.map(entryKey))
-  const matching=favorites.filter(row=>[row,...(row.related||[])].some(item=>foldWord(item.english+' '+item.text).includes(foldWord(filter.trim()))))
+  const favoriteQuery=foldWord(filter)
+  const matching=favorites.filter(row=>(!filter.trim() || favoriteQuery) && [row,...(row.related||[]),...(row.compounds||[])].some(item=>foldWord(item.english).includes(favoriteQuery) || foldWord(item.text).includes(favoriteQuery)))
   const toggleFavorite=row=>{
     const id=entryKey(row)
     const next=savedIds.has(id)?favorites.filter(item=>entryKey(item)!==id):[row,...favorites]
@@ -642,7 +663,7 @@ export function App(){
         <>
           {words.length>0 && <section aria-label="Search suggestions" className="suggestions">
             {words.map(word=><button className="prior" key={word} onClick={()=>change({q:word})}>
-              <span><strong>{word.slice(0,state.q.trim().length)}</strong>{word.slice(state.q.trim().length)}</span>
+              <span>{highlightPrefix(word,state.q)}</span>
               <span aria-hidden="true">↖</span>
             </button>)}
           </section>}

@@ -1,17 +1,20 @@
 const mongoose = require("mongoose");
 
+// Canonical lookup only. Keep the printed form and affix hyphens intact.
 const normalize = (text) =>
   String(text ?? "")
-    .normalize("NFC")
+    .normalize("NFD")
     .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .replace(/[‐-–—]/g, "-")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/\p{M}/gu, "")
+    .replace(/['‘’ʼ＇]/gu, "")
+    .replace(/[\u00ad\u200b]/gu, "")
+    .replace(/[‐‑‒–—−]/gu, "-")
+    .replace(/\s+/gu, "")
+    .replace(/(?<=[\p{L}\p{N}])-(?=[\p{L}\p{N}])/gu, "");
 
-const fold = (text) =>
-  normalize(text).normalize("NFD").replace(/\p{M}/gu, "");
-
+// Use the actual spelling to disambiguate "cant" and "can't", etc.
+const spelling = text => String(text ?? "").normalize("NFC").toLowerCase()
+  .replace(/[‘’ʼ＇]/gu, "'").replace(/[‐‑‒–—−]/gu, "-").trim().replace(/\s+/gu, " ");
 const plain = (head) => normalize(head).replace(/\d+$/, "");
 
 // The PDF ranges use the original per-letter record numbers, not Mongo ObjectIds.
@@ -88,10 +91,6 @@ function makeSearch(data) {
       .filter(Boolean)
       .map(normalize);
 
-    if (/\b\w \w \w/.test(head)) {
-      keys.push(head.replace(/ /g, ""));
-    }
-
     const falam = [
       ...(row.definition || []).map((d) => d.falamMeaning),
       ...(row.pdfBlocks || []).flatMap((b) => [
@@ -106,12 +105,20 @@ function makeSearch(data) {
       row,
       keys,
       falam,
-      all: row.manual ? normalize(row.text) : "",
-      looseKeys: keys.map(fold),
-      looseFalam: falam.map(fold)
+      meanings: (row.definition || []).flatMap(d => (d.falamMeaning || "")
+        .split(/[,;]+/).map(part => normalize(part).replace(/[.!?]+$/, "")).filter(Boolean)),
+      all: row.manual ? normalize(row.text) : ""
     };
   });
 
+  // Keep every original spelling in a bucket, including numbered homonyms.
+  const heads = new Map();
+  for (const row of data) {
+    for (const key of new Set([normalize(row.english), plain(row.english)])) {
+      if (!heads.has(key)) heads.set(key, []);
+      heads.get(key).push(row);
+    }
+  }
   const catalog = [...new Set(data.map(row => groups.get(row) || row))].filter(card => !nested.has(card));
   function paginate(items, page, suggestions = []) {
     const size = 12;
@@ -127,20 +134,34 @@ function makeSearch(data) {
 
   return (input, mode = "all", page = 1, letter = "") => {
     const q = normalize(input).slice(0, 150);
+    if (!q && String(input ?? "").trim()) return paginate([], 1);
     if (!q) {
       const cards = /^[A-Z]$/.test(letter) ? catalog.filter(r => r.letter === letter) : catalog;
       return paginate(cards, page);
     }
-    const loose = fold(q);
+    const matches = mode === "fa" ? null : heads.get(q);
+    if (matches?.length) {
+      const typed = spelling(input);
+      const exact = matches.filter(row => {
+        const word = spelling(row.english);
+        return typed === word || typed === word.replace(/\d+$/, "");
+      });
+      const chosen = exact.length ? exact : matches;
+      const suggestions = new Set([...chosen, ...matches].map(row => row.english));
+      for (const [key, rows] of heads) {
+        if (suggestions.size >= 12) break;
+        if (key.startsWith(q)) for (const row of rows) suggestions.add(row.english);
+      }
+      return paginate([...new Set(chosen.map(row => groups.get(row) || row))], page, [...suggestions]);
+    }
     let found = [];
 
     for (const {
       row,
       keys,
       falam,
-      all,
-      looseKeys,
-      looseFalam
+      meanings,
+      all
     } of index) {
 
       let rank = Infinity;
@@ -152,15 +173,12 @@ function makeSearch(data) {
           rank = 2;
         } else if (keys.some((x) => x.includes(q))) {
           rank = 5;
-        } else if (
-          loose &&
-          looseKeys.some((x) => x.includes(loose))
-        ) {
-          rank = 7;
         }
       }
 
       if (q && mode !== "en") {
+        // A standalone translation outranks an item in a list of meanings.
+        if (meanings.includes(q)) rank = Math.min(rank, 1.5);
         for (const s of falam) {
           if (s === q || s.replace(/[.,;!?]$/, "") === q) {
             rank = Math.min(rank, 1);
@@ -170,15 +188,6 @@ function makeSearch(data) {
             rank = Math.min(rank, 4);
           }
         }
-      }
-
-      if (
-        rank > 6 &&
-        mode !== "en" &&
-        loose &&
-        looseFalam.some((x) => x.includes(loose))
-      ) {
-        rank = 6;
       }
 
       if (
@@ -203,23 +212,15 @@ function makeSearch(data) {
         if (suggestions.length === 12) break;
       }
     }
-    if (q) {
-      const exact = found.filter(({row}) =>
-        mode !== "fa" && [normalize(row.english), plain(row.english)].includes(q));
-      if (exact.length) {
-        found = exact;
-      } else {
-        const best = found[0]?.rank;
-        const prefixes = mode === "fa" ? [] :
-          found.filter(({row}) => plain(row.english).startsWith(q));
-        if (best <= 1) {
-          found = found.filter(hit => hit.rank <= 1);
-        } else if (prefixes.length) {
-          found = prefixes;
-        } else {
-          found = found.filter(hit => hit.rank <= (best <= 3 ? 3 : 7));
-        }
-      }
+    const best = found[0]?.rank;
+    const prefixes = mode === "fa" ? [] :
+      found.filter(({row}) => plain(row.english).startsWith(q));
+    if (best < 2) {
+      found = found.filter(hit => hit.rank <= Math.max(1, best));
+    } else if (prefixes.length) {
+      found = prefixes;
+    } else {
+      found = found.filter(hit => hit.rank <= (best <= 3 ? 3 : 7));
     }
     found = [...new Set(found.map(({row}) => groups.get(row) || row))];
     return paginate(found, page, suggestions);
@@ -278,4 +279,4 @@ async function searchDictionary(req, res) {
   }
 }
 
-module.exports = { searchDictionary, makeSearch };
+module.exports = { searchDictionary, makeSearch, normalize };
