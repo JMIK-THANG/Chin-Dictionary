@@ -3,7 +3,7 @@ const cors = require("cors");
 
 const { connectDB } = require("./config/db");
 const wordRoutes = require("./routes/wordRoutes");
-const { searchDictionary } = require("./search");
+const { searchDictionary, getSearch } = require("./search");
 
 const app = express();
 
@@ -21,6 +21,8 @@ const port = Number(process.env.PORT || 5000);
 
 connectDB()
   .then(() => {
+    // Start loading the index before the first visitor types.
+    getSearch().catch(() => console.warn("Index warmup failed. Search will retry."));
     app.listen(port, () => {
       console.log("Server listening on port", port);
     });

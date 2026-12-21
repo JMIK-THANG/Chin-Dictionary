@@ -15,6 +15,9 @@ const normalize = (text) =>
 // Use the actual spelling to disambiguate "cant" and "can't", etc.
 const spelling = text => String(text ?? "").normalize("NFC").toLowerCase()
   .replace(/[‘’ʼ＇]/gu, "'").replace(/[‐‑‒–—−]/gu, "-").trim().replace(/\s+/gu, " ");
+// User-supplied query variant only. It is not a printed translation.
+const falamAliases = new Map([["songtingtang", "tingtang"]]);
+
 const plain = (head) => normalize(head).replace(/\d+$/, "");
 
 // The PDF ranges use the original per-letter record numbers, not Mongo ObjectIds.
@@ -105,6 +108,9 @@ function makeSearch(data) {
       row,
       keys,
       falam,
+      // A trailing parenthesis qualifies the translation, e.g. ṭingṭang (phaidar).
+      // Preserve the complete meaning for searches including the parenthesis.
+      qualified: falam.map(s => s.replace(/(?:\([^()]*\))+[.,;!?]?$/u, "")),
       meanings: (row.definition || []).flatMap(d => (d.falamMeaning || "")
         .split(/[,;]+/).map(part => normalize(part).replace(/[.!?]+$/, "")).filter(Boolean)),
       all: row.manual ? normalize(row.text) : ""
@@ -119,6 +125,25 @@ function makeSearch(data) {
       heads.get(key).push(row);
     }
   }
+  // Locate the prefix in sorted lookup keys without scanning definitions.
+  const sortedHeads = [...heads.keys()].sort();
+  function complete(q, preferred = []) {
+    const words = new Set(preferred.map(row => row.english));
+    if (!q) return [];
+    let lo = 0, hi = sortedHeads.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (sortedHeads[mid] < q) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < sortedHeads.length && words.size < 12; i++) {
+      const key = sortedHeads[i];
+      if (!key.startsWith(q)) break;
+      for (const row of heads.get(key)) words.add(row.english);
+    }
+    return [...words];
+  }
+
   const catalog = [...new Set(data.map(row => groups.get(row) || row))].filter(card => !nested.has(card));
   function paginate(items, page, suggestions = []) {
     const size = 12;
@@ -132,8 +157,9 @@ function makeSearch(data) {
     };
   }
 
-  return (input, mode = "all", page = 1, letter = "") => {
-    const q = normalize(input).slice(0, 150);
+  const search = (input, mode = "all", page = 1, letter = "") => {
+    const typedKey = normalize(input).slice(0, 150);
+    const q = mode === "en" ? typedKey : (falamAliases.get(typedKey) ?? typedKey);
     if (!q && String(input ?? "").trim()) return paginate([], 1);
     if (!q) {
       const cards = /^[A-Z]$/.test(letter) ? catalog.filter(r => r.letter === letter) : catalog;
@@ -147,11 +173,7 @@ function makeSearch(data) {
         return typed === word || typed === word.replace(/\d+$/, "");
       });
       const chosen = exact.length ? exact : matches;
-      const suggestions = new Set([...chosen, ...matches].map(row => row.english));
-      for (const [key, rows] of heads) {
-        if (suggestions.size >= 12) break;
-        if (key.startsWith(q)) for (const row of rows) suggestions.add(row.english);
-      }
+      const suggestions = complete(q, chosen);
       return paginate([...new Set(chosen.map(row => groups.get(row) || row))], page, [...suggestions]);
     }
     let found = [];
@@ -160,6 +182,7 @@ function makeSearch(data) {
       row,
       keys,
       falam,
+      qualified,
       meanings,
       all
     } of index) {
@@ -178,6 +201,7 @@ function makeSearch(data) {
 
       if (q && mode !== "en") {
         // A standalone translation outranks an item in a list of meanings.
+        if (qualified.includes(q)) rank = Math.min(rank, 1);
         if (meanings.includes(q)) rank = Math.min(rank, 1.5);
         for (const s of falam) {
           if (s === q || s.replace(/[.,;!?]$/, "") === q) {
@@ -226,6 +250,8 @@ function makeSearch(data) {
     return paginate(found, page, suggestions);
 
   };
+  search.suggest = input => complete(normalize(input).slice(0, 150));
+  return search;
 }
 
 let searchPromise = null;
@@ -272,6 +298,9 @@ async function searchDictionary(req, res) {
 
     const search = await getSearch();
 
+    if (req.query.suggest === "1") {
+      return res.json({suggestions: search.suggest(q)});
+    }
     res.json(search(q, mode, page, letter));
   } catch (error) {
     console.error(error);
@@ -279,4 +308,4 @@ async function searchDictionary(req, res) {
   }
 }
 
-module.exports = { searchDictionary, makeSearch, normalize };
+module.exports = { getSearch, searchDictionary, makeSearch, normalize };

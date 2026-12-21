@@ -500,6 +500,7 @@ export function App(){
     catch{ /* Keep history in memory only. */ }
   },[recent])
 
+  const cache=React.useRef(new Map())
   const [result,save]=useState(null)
   const [error,fail]=useState(false)
   const [attempt,retry]=useState(0)
@@ -519,11 +520,15 @@ export function App(){
     }
     const abort=new AbortController()
 
-    const timer=setTimeout(async()=>{
+    const request=async()=>{
       try{
         const params=new URLSearchParams({q:state.q,letter:state.letter,page:state.page})
         if(state.browse)params.set('browse','all')
 
+        if(suggest)params.set('suggest','1')
+        const key=params.toString()
+        let json=cache.current.get(key)
+        if(!json){
         const response=await fetch(
           `${API_URL}/api/search?${params}`,
           {signal:abort.signal}
@@ -531,30 +536,35 @@ export function App(){
 
         if(!response.ok)throw Error()
 
-        const json=await response.json()
-
+        json=await response.json()
         if(abort.signal.aborted)return
+        if(cache.current.size>=50)cache.current.delete(cache.current.keys().next().value)
+        cache.current.set(key,json)
+        }
 
         save(previous=>{
           if(state.q && state.page>1 && previous?.state.q===state.q && previous.page+1===json.page){
-            return {...json,state,items:[...previous.items,...json.items]}
+            return {...json,state,suggest,items:[...previous.items,...json.items]}
           }
-          return {...json,state}
+          return {...json,state,suggest}
         })
         fail(false)
 
+        if(suggest)return
         if(state.q)params.set('page','1')
         history.replaceState(null,'','?'+params)
       }catch(e){
         if(e.name!=='AbortError')fail(true)
       }
-    },160)
+    }
+    const timer=suggest?setTimeout(request,65):null
+    if(!suggest)request()
 
     return ()=>{
       clearTimeout(timer)
       abort.abort()
     }
-  },[state,attempt,idle])
+  },[state,attempt,idle,suggest])
 
   useEffect(()=>{
     const q=state.q.trim()
@@ -614,7 +624,7 @@ export function App(){
           </svg>
 
           <input
-            autoComplete="off"
+            autoComplete="off" enterKeyHint="search"
             id="query" aria-label={savedView?'Search favorites':'Search English or Falam'}
             placeholder={savedView?'Search favorites':'Search English or Falam'}
             value={savedView?filter:state.q}
@@ -657,8 +667,8 @@ export function App(){
             Try again
           </button>
         </p>
-      ):!result || result.state!==state?(
-        <p role="status">Searching…</p>
+      ):!result || result.state!==state || result.suggest!==suggest?(
+        suggest?null:<p role="status">Searching…</p>
       ):(
         <>
           {words.length>0 && <section aria-label="Search suggestions" className="suggestions">
@@ -667,7 +677,7 @@ export function App(){
               <span aria-hidden="true">↖</span>
             </button>)}
           </section>}
-          {suggest && !words.length && <button className="prior" onClick={()=>setSuggest(false)}>Search for “{state.q}”</button>}
+          {suggest && !words.length && <button className="prior" onClick={()=>setSuggest(false)}>{state.q}</button>}
           {!suggest && <>
           {!state.q && <div className="meta" role="status">
             <span>

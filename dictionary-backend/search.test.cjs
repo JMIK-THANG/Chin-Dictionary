@@ -117,6 +117,20 @@ for(const token of tokens){
   }
 }
 console.log({tokens:tokens.size,splits,phrases})
+for (const mode of ['all','fa']) {
+  for (const term of ['ṭingṭang','tingtang','TING TANG','song tingtang','Song Ṭing Ṭang']) {
+    const match=search(term,mode).items[0]
+    assert.equal(match?.english,'guitar',term)
+    assert.equal(match.definition[0].falamMeaning,'ṭingṭang (phaidar)')
+  }
+}
+assert.equal(search('song').items[0].english,'song')
+assert.equal(search('finger-board').items[0].english,'finger-board')
+assert.ok(search('phaidar').items.some(r=>r.english==='guitar'))
+assert.deepEqual(search.suggest('guit'),['guitar','guitarist'])
+assert.deepEqual(search.suggest('GUITAR'),['guitar','guitarist'])
+assert.ok(search.suggest('ricep').includes('rice-paper'))
+assert.deepEqual(search.suggest(''),[])
 const ids=new Set()
 let count=0
 const browse=search('')

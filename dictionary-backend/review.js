@@ -16,6 +16,7 @@ module.exports=function review(app,data,libraries,makeSearch,search){
   rows.forEach((_,i)=>apply(i))
   app.get('/api/search',(req,res)=>{
     search??=makeSearch(rows)
+    if(req.query.suggest==="1")return res.json({suggestions:search.suggest(req.query.q)})
     res.json(search(req.query.q,req.query.mode,req.query.page,req.query.letter))
   })
   const cache=new Map()
