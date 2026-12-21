@@ -357,7 +357,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
   )
 }
 
-const defaults={theme:'Light',size:18,speed:0.65}
+const defaults={theme:'Light',size:20,speed:0.65}
 
 function preferences(){
   try{

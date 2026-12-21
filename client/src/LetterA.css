@@ -284,7 +284,7 @@ body:has(.reader) {background:#fff}
 }
 .reader .search {padding:0}
 .reader .field {margin:14px 0 6px;gap:8px;padding:0 10px;border-radius:7px}
-.reader input {padding:10px 0;font-size:16px;line-height:24px}
+.reader input {padding:10px 0;font-size:18px;line-height:24px}
 .reader .field button {padding:10px 6px}
 .reader .meta {margin:0;padding:0;min-height:44px}
 .steps {display:flex;align-items:center;gap:2px}
@@ -365,6 +365,7 @@ body:has(.reader) {background:#fff}
 .reader header h2 {min-width: 0}
 .reader h2:has(.savedTitle[aria-expanded="false"]) {font-size: 23px}
 .suggestions .prior span:first-child {margin: 0; color: var(--ink)}
+.suggestions .prior {font-weight:700}
 .suggestions strong {color: var(--green)}
 
 body:has(.reader) {margin:0;background:var(--paper)}
@@ -417,17 +418,17 @@ body:has(.drawer[open]) {overflow:hidden}
 .prefs input {width:100%;margin:0;accent-color:var(--ink)}
 .prefs input:focus-visible {outline:2px solid var(--ink)}
 .sampleText {font-family:Georgia,serif;border-bottom:1px solid var(--rule);padding:12px 0 20px}
-.sampleText b {font-size:1.6em}
+.sampleText b {font-size:2em}
 @media(max-width:350px){.modes button {flex-direction:column}}
 
 /* Dictionary typography follows the reader's adjustable base size. */
-.reader .entry h2 {font-size:calc(var(--size) + 13px);font-weight:700}
+.reader .entry h2 {font-size:calc(var(--size) * 2);font-weight:700}
 .reader .related {margin-inline-start:clamp(10px,3vw,24px);border-top:1px solid var(--rule);margin-top:18px;padding-top:16px}
 .reader .related h3 {font-size:calc(var(--size) + 4px);line-height:1.25;margin:0;min-width:0}
 .reader .entry .pron {font-size:calc(var(--size) - 3px);color:var(--muted)}
 .pos {
   margin:14px 0 6px;
-  font:italic 500 max(13px,calc(var(--size) - 4px))/1.4 Georgia,serif;
+  font:italic 400 max(14px,calc(var(--size) - 2px))/1.4 Georgia,serif;
   text-transform:uppercase;
   letter-spacing:.06em;
   color:#426b55;
@@ -437,9 +438,10 @@ body:has(.drawer[open]) {overflow:hidden}
 .reader .entry .sense {margin-top:12px;grid-template-columns:minmax(24px,max-content) minmax(0,1fr);gap:6px}
 .reader .entry .sense + .sense {border:0;padding:0;margin-top:18px}
 .reader .meaning,.reader .translated {font-size:var(--size);font-weight:400;font-style:normal;color:var(--ink)}
-.reader .entry .usage,.reader .entry .num {font:400 max(13px,calc(var(--size) - 4px))/1.6 system-ui;color:var(--muted)}
+.reader .entry .usage,.reader .entry .num {font:400 max(14px,calc(var(--size) - 2px))/1.6 system-ui;color:var(--muted)}
+.reader .entry .num {font-weight:700}
 .reader .entry .examples {margin:4px 0 10px;padding:0 0 0 14px}
-.reader .entry .examples ul {font:italic 400 calc(var(--size) - 2px)/1.55 Georgia,serif;color:var(--muted)}
+.reader .entry .examples ul {font:italic 400 var(--size)/1.55 Georgia,serif;color:var(--muted)}
 .reader .entry .sourceTail {font-style:normal;color:var(--ink)}
 
 .reader .entry header .star {margin-left:auto}
