@@ -476,3 +476,19 @@ body:has(.drawer[open]) {overflow:hidden}
   .reader .entry .sense {grid-template-columns:minmax(16px,max-content) minmax(0,1fr);gap:4px}
   .reader .entry .sense + .sense {margin-top:14px}
 }
+
+/* Compact reading trial for the exact water search. */
+.waterToggle {display:block;margin:8px 0 0 auto;padding:8px 0;font:500 14px system-ui;color:var(--muted)}
+.waterGroup {border-top:1px solid var(--rule);margin-top:12px}
+.waterGroup > summary {padding:13px 0;font:600 16px system-ui;color:var(--ink)}
+.waterExamples {margin:0}
+.waterExamples > summary {padding:6px 0;font:500 14px system-ui;color:var(--muted)}
+@media (prefers-reduced-motion: no-preference) {
+  .waterPreview details::details-content {
+    overflow:clip;
+    interpolate-size:allow-keywords;
+    block-size:0;
+    transition:block-size 200ms ease,content-visibility 200ms allow-discrete;
+  }
+  .waterPreview details[open]::details-content {block-size:auto}
+}

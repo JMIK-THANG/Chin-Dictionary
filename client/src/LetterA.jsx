@@ -149,7 +149,7 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
-export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false}){
+export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false,compact=false}){
   const [visible,show]=useState(!collapsible || open)
   const [listen,setListen]=useState('')
 
@@ -234,6 +234,54 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
     ?null
     :row.phonetic || row.text.match(/^[^/]{1,70} \/([^/]+)\//)?.[1]
 
+  const children=<>
+      {row.related?.map(child=><Entry key={entryKey(child)} row={child}
+        parent={row.english} open={open} rate={rate}/>)}
+      {row.compounds?.map(child=><Entry key={entryKey(child)} row={child}
+        compound parent={row.english} open={open} rate={rate}/>)}
+  </>
+  const firstPhrase=compact?defs.findIndex(d=>d.partOfSpeech==='phrase'):-1
+  const split=firstPhrase<0?defs.length:firstPhrase
+  const renderSense=(d,i)=>(
+        <React.Fragment key={d.sourceKey || i}>
+        {(d.partOfSpeech || printedPOS) && (!i || (d.partOfSpeech || printedPOS)!==(defs[i-1].partOfSpeech || printedPOS)) &&
+          <div className="pos">{d.partOfSpeech || printedPOS}{i===0 && label && <span className="usage"> {label}</span>}</div>}
+        <div className="sense">
+          <span className="num">
+            {row.pdfBlocks
+              ?d.sense || '·'
+              :defs.length>1?i+1:'·'}
+          </span>
+
+          <div>
+            {d.headword && d.headword!==row.english && (
+              <strong>{d.headword} </strong>
+            )}
+
+            {d.phraseContext && (
+              <strong>{d.phraseContext} </strong>
+            )}
+
+
+
+            {d.falamMeaning ? <strong className="meaning">{d.falamMeaning}</strong> : d.englishMeaning}
+            {d.usage && <div className="usage">{d.usage}</div>}
+
+            {d.falamMeaning && d.englishMeaning && (
+              <div>{d.englishMeaning}</div>
+            )}
+
+            {compact && i>0 && d.examples?.length>0 ? (
+              <details className="waterExamples">
+                <summary>{d.examples.length} {d.examples.length===1?"example":"examples"}</summary>
+                <Example items={d.examples} source={d.sourceText}/>
+              </details>
+            ) : <Example items={d.examples} source={d.sourceText}/>}
+          </div>
+        </div>
+        </React.Fragment>
+  )
+
   return (
     <Root className={parent?'related':'entry'}>
       <header>
@@ -279,40 +327,11 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
         <div className="pos">{printedPOS}</div>
       )}
 
-      {defs.map((d,i)=>(
-        <React.Fragment key={d.sourceKey || i}>
-        {(d.partOfSpeech || printedPOS) && (!i || (d.partOfSpeech || printedPOS)!==(defs[i-1].partOfSpeech || printedPOS)) &&
-          <div className="pos">{d.partOfSpeech || printedPOS}{i===0 && label && <span className="usage"> {label}</span>}</div>}
-        <div className="sense">
-          <span className="num">
-            {row.pdfBlocks
-              ?d.sense || '·'
-              :defs.length>1?i+1:'·'}
-          </span>
-
-          <div>
-            {d.headword && d.headword!==row.english && (
-              <strong>{d.headword} </strong>
-            )}
-
-            {d.phraseContext && (
-              <strong>{d.phraseContext} </strong>
-            )}
-
-
-
-            {d.falamMeaning ? <strong className="meaning">{d.falamMeaning}</strong> : d.englishMeaning}
-            {d.usage && <div className="usage">{d.usage}</div>}
-
-            {d.falamMeaning && d.englishMeaning && (
-              <div>{d.englishMeaning}</div>
-            )}
-
-            <Example items={d.examples} source={d.sourceText}/>
-          </div>
-        </div>
-        </React.Fragment>
-      ))}
+      {defs.slice(0,split).map(renderSense)}
+      {split<defs.length && <details className="waterGroup">
+        <summary>Phrases</summary>
+        {defs.slice(split).map((d,i)=>renderSense(d,split+i))}
+      </details>}
 
       {row.pdfBlocks && <PdfBlocks row={row}/>}
 
@@ -348,10 +367,9 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
         </>
       )}
       {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
-      {row.related?.map(child=><Entry key={entryKey(child)} row={child}
-        parent={row.english} open={open} rate={rate}/>)}
-      {row.compounds?.map(child=><Entry key={entryKey(child)} row={child}
-        compound parent={row.english} open={open} rate={rate}/>)}
+      {compact && (row.related?.length || row.compounds?.length) ?
+        <details className="waterGroup"><summary>Derived words &amp; compounds</summary>{children}</details>
+        : children}
       </>}
     </Root>
   )
@@ -467,6 +485,27 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
       </section>}
     </dialog>
   </>
+}
+
+function WaterPreview({rows,rate,savedIds,onFavorite}){
+  const container=React.useRef(null)
+  const [expanded,setExpanded]=useState(false)
+  const sections=()=>[...container.current.querySelectorAll('details')]
+  const toggleAll=()=>{
+    for(const section of sections())section.open=!expanded
+    setExpanded(!expanded)
+  }
+  return <div className="waterPreview" ref={container}
+    onToggleCapture={()=>setExpanded(sections().every(section=>section.open))}>
+    <button className="waterToggle" onClick={toggleAll}>{expanded?'Collapse all':'Expand all'}</button>
+    {rows.map(row=>{
+      const entry=<Entry key={entryKey(row)} row={row} compact={/^water[12]$/.test(row.english)}
+        rate={rate} favorite={savedIds.has(entryKey(row))} onFavorite={onFavorite}/>
+      return row.english==='water2' ?
+        <details key={entryKey(row)} className="waterGroup"><summary>Verb</summary>{entry}</details>
+        : entry
+    })}
+  </div>
 }
 
 export function App(){
@@ -716,7 +755,9 @@ export function App(){
             </p>
           )}
 
-          {result.items.map((row,i)=>(
+          {state.q.trim().toLowerCase()==='water' ?
+            <WaterPreview rows={result.items} rate={settings.speed} savedIds={savedIds} onFavorite={toggleFavorite}/>
+            : result.items.map((row,i)=>(
             <Entry
               key={entryKey(row)}
               rate={settings.speed} favorite={savedIds.has(entryKey(row))}
