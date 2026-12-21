@@ -492,3 +492,79 @@ body:has(.drawer[open]) {overflow:hidden}
   }
   .waterPreview details[open]::details-content {block-size:auto}
 }
+
+/* Full-width sky, centered navigation and a shorter reading measure. */
+main.reader {
+  position:relative;
+  isolation:isolate;
+  width:100%;
+  min-height:100vh;
+  padding:0 24px 64px;
+  background:color-mix(in srgb,var(--paper) 96%,#2463ae);
+  --accent:#2467dd;
+}
+.reader::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0 0 auto;
+  height:clamp(315px,32vw,365px);
+  background:linear-gradient(108deg,#00246d,#003698 50%,#004bd8);
+  clip-path:ellipse(78% 100% at 50% 0);
+}
+.readerNav {
+  max-width:1120px;
+  margin:auto;
+  min-height:68px;
+  justify-content:space-between;
+}
+.readerNav > button,.readerNav .reviewLink {color:white}
+.readerNav > button {display:flex;align-items:center;gap:8px;min-height:44px;padding:10px;border-radius:10px}
+.reader .readerNav > button:hover {background:#ffffff20}
+.readerNav > button:focus-visible {outline-color:white}
+.reader > h1 {
+  color:white;
+  text-align:center;
+  font:bold clamp(30px,3.6vw,44px)/1.2 Georgia,serif;
+  margin:20px auto 26px;
+  letter-spacing:-.025em;
+}
+.reader > h1 span {color:#a9ccff}
+.reader .search,.readingPane {max-width:840px;margin:auto}
+.reader .field {margin:0;padding:5px 5px 5px 18px;border:0;border-radius:15px;min-height:58px}
+.reader .field:focus-within {box-shadow:0 0 0 3px #88b8ff}
+.reader .field > svg {flex:none;color:var(--muted)}
+.reader .field .submitWord {background:#0757dc;color:white;font:600 16px system-ui;padding:12px 28px;border-radius:11px}
+.reader .field .submitWord:hover {background:#003da9}
+.readingPane {
+  background:var(--paper);
+  border-radius:18px;
+  margin-top:24px;
+  padding:18px clamp(22px,4vw,46px) 30px;
+  box-shadow:0 8px 34px #001d5014,0 0 0 1px #7792bb25;
+}
+.readingPane:empty {display:none}
+.readingPane .entry:last-child {border-bottom:0}
+.readingPane .entry .sound {color:var(--accent)}
+.readingPane .star[aria-pressed=true] {color:var(--accent)}
+.browseHome h2 {font:700 23px Georgia,serif;margin:14px 0 18px}
+.browseHome nav {display:grid;grid-template-columns:repeat(13,1fr);gap:6px}
+.browseHome nav + h2 {margin-top:32px}
+.browseHome nav button {padding:0;min-height:44px;border-radius:8px;background:color-mix(in srgb,var(--paper) 92%,#438dff);font:600 16px system-ui}
+.browseHome nav button:hover {background:#0757dc;color:white}
+@media(max-width:720px) {
+  main.reader {padding:0 12px 32px}
+  .readerNav {min-height:54px}
+  .reader > h1 {font-size:clamp(20px,6vw,30px);margin:10px auto 19px}
+  .reader::before {height:236px;clip-path:ellipse(95% 100% at 50% 0)}
+  .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
+  .reader .field input {font-size:16px}
+  .reader .field .submitWord {padding:11px 12px;font-size:14px}
+  .readingPane {margin-top:16px;padding:10px 16px 20px;border-radius:14px}
+  .browseHome nav {grid-template-columns:repeat(7,1fr);gap:4px}
+  .browseHome h2 {font-size:20px}
+}
+@media(max-width:380px) {
+  .browseHome nav {grid-template-columns:repeat(6,1fr)}
+  .reader .field > svg {display:none}
+}

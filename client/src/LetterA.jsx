@@ -639,11 +639,9 @@ export function App(){
 
   return (
     <main className="reader" data-theme={settings.theme} style={{'--size':settings.size+'px'}}>
-      <header className="bar">
+      <header className="readerNav">
         <Menu {...{settings,update,savedView,setSavedView,change,recent,setRecent,state}}/>
-        <h1>{savedView?'Favorites':'English ↔ Falam'}</h1>
-      </header>
-      <div>
+
         {!isOnline && (
           <a
             className="reviewLink"
@@ -655,8 +653,11 @@ export function App(){
             PDF review
           </a>
         )}
-      </div>
-
+        <button className="savedLink" onClick={()=>{setFilter('');setSavedView(!savedView)}}>
+          <Star active={savedView}/>{savedView?'Back to dictionary':'Favorites'}
+        </button>
+      </header>
+      <h1>{savedView?'Favorites':<>English <span>↔</span> Falam Dictionary</>}</h1>
       <div className="search">
 
         <div className="field">
@@ -699,10 +700,14 @@ export function App(){
               ×
             </button>
           )}
+          {!savedView && <button className="submitWord" onClick={()=>{
+            if(!state.q.trim())document.getElementById('query').focus()
+            else setSuggest(false)
+          }}>Search</button>}
         </div>
-
       </div>
 
+      <div className="readingPane">
       {storageError && <p role="alert">Could not update favorites. Check browser storage or free up space.</p>}
       {savedView?(
         <section aria-label="Saved words">
@@ -710,7 +715,21 @@ export function App(){
           {matching.map((row,i)=><Entry key={entryKey(row)} row={row} open={i===0}
             rate={settings.speed} favorite collapsible onFavorite={toggleFavorite}/>)}
         </section>
-      ):idle?null:error?(
+      ):idle?(
+        <div className="browseHome">
+          <h2>Browse by letter</h2>
+          <nav aria-label="Browse by letter">
+            {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=>
+              <button key={letter} onClick={()=>change({q:'',letter,browse:false})}>{letter}</button>)}
+          </nav>
+          {recent.length>0 && <>
+            <h2>Recent searches</h2>
+            {recent.map(word=><button key={word} className="prior" onClick={()=>change({q:word,letter:'',browse:false})}>
+              {word}<span aria-hidden="true">↖</span>
+            </button>)}
+          </>}
+        </div>
+      ):error?(
         <p role="alert">
           Search unavailable.{' '}
           <button onClick={()=>retry(attempt+1)}>
@@ -792,6 +811,7 @@ export function App(){
         </>
       )}
 
+      </div>
     </main>
   )
 }
