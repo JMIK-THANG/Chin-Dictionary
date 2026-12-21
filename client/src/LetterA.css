@@ -570,26 +570,37 @@ main.reader {
 .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#ffffff38}
 .drawer nav span {white-space:nowrap}
 @media (min-width:1024px) {
-  /* Reserve the left gutter for the panel until the reader can center freely. */
   main.reader {
-    --panel-width:clamp(300px,24vw,340px);
-    --title-height:86px;
-    --nav-height:clamp(100px,9vw,150px);
-    --panel-space:calc(var(--panel-width) + 24px);
-    padding-left:clamp(24px, var(--reader-width) + 2 * var(--panel-space) + 72px - 100%, var(--panel-space) + 24px);
+    --search-top:clamp(150px,20vh,214px);
+    --control-size:58px;
+    --menu-top:calc(var(--search-top) + var(--control-size) + 12px);
   }
-  .reader > h1 {height:var(--title-height)}
-  .readerNav {position:relative;height:var(--nav-height)}
-  .readerNav > button:first-child {
+  .reader > h1 {height:var(--search-top);padding-bottom:calc(var(--search-top) - 86px)}
+  .reader .readerNav {
     position:absolute;
-    left:calc(var(--panel-width) / 2 - var(--panel-space));
-    transform:translateX(-50%);
+    z-index:2;
+    top:var(--search-top);
+    left:24px;
+    width:var(--control-size);
+    min-height:0;
+    padding:0;
+  }
+  .readerNav > button:first-child {
+    width:var(--control-size);
+    height:var(--control-size);
+    border-radius:15px;
+  }
+  .readerNav .reviewLink {position:absolute;bottom:calc(100% + 8px);white-space:nowrap}
+  .reader .search {
+    max-width:none;
+    margin:0 0 0 calc(var(--control-size) + 14px);
   }
   .readerNav .drawer {
     position:absolute;
-    inset:100% auto auto calc(-1 * var(--panel-space));
-    width:var(--panel-width);
-    height:calc(100dvh - var(--title-height) - var(--nav-height));
+    inset:calc(100% + 12px) auto auto 0;
+    width:clamp(300px,24vw,340px);
+    max-width:none;
+    height:max(140px,calc(100dvh - var(--menu-top) - 24px));
     max-height:none;
     overflow-y:auto;
     overscroll-behavior:contain;
@@ -718,7 +729,7 @@ main.reader {
   }
   .reader > h1 span {color:inherit}
   .reader .readerBook {display:block;width:1.44em;margin-right:.14em}
-  .readerNav {min-height:var(--nav-height,100px);align-items:flex-end;padding-bottom:8px}
+  .readerNav {min-height:100px;align-items:flex-end;padding-bottom:8px}
   .readerNav > button:first-child {background:#082956e8}
   .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#15385e}
   .readerNav .reviewLink {background:#082956de;padding:6px 10px;border-radius:8px}
