@@ -404,9 +404,11 @@ function Icon({name}){
 
 function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,state}){
   const dialog=React.useRef(null)
+  const trigger=React.useRef(null)
+  const [expanded,setExpanded]=useState(false)
   const [panel,setPanel]=useState('')
   const [warning,warn]=useState(false)
-  const close=async()=>{
+  const close=React.useCallback(async()=>{
     const menu=dialog.current
     if(!menu.open || menu.classList.contains('closing'))return
 
@@ -416,7 +418,38 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
     await Promise.allSettled(animations.map(animation=>animation.finished))
     menu.close()
     menu.classList.remove('closing')
+  },[])
+
+  const toggleMenu=()=>{
+    const menu=dialog.current
+    if(menu.open)return close()
+    setPanel('')
+    if(window.matchMedia('(min-width: 1172px)').matches)menu.show()
+    else menu.showModal()
+    setExpanded(true)
   }
+
+  useEffect(()=>{
+    if(!expanded)return
+    const desktop=window.matchMedia('(min-width: 1172px)')
+    const dismiss=e=>{
+      if(!desktop.matches)return
+      if(e.type==='keydown'){
+        if(e.key==='Escape')close()
+      }else if(!dialog.current.contains(e.target) && !trigger.current.contains(e.target)){
+        close()
+      }
+    }
+    const reset=()=>dialog.current.close()
+    desktop.addEventListener('change',reset)
+    document.addEventListener('pointerdown',dismiss)
+    document.addEventListener('keydown',dismiss)
+    return ()=>{
+      desktop.removeEventListener('change',reset)
+      document.removeEventListener('pointerdown',dismiss)
+      document.removeEventListener('keydown',dismiss)
+    }
+  },[expanded,close])
   const search=(q,letter='')=>{
     setSavedView(false)
     change({q,letter:letter==='All'?'':letter,browse:letter==='All'})
@@ -432,8 +465,9 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
   }
   const current=savedView?'Favorites':state.letter || state.browse?'Browse A–Z':'Search'
   return <>
-    <button aria-label="Open menu" onClick={()=>{setPanel('');dialog.current.showModal()}}><Icon name="Menu"/></button>
-    <dialog ref={dialog} aria-label={panel || 'Main menu'} className="drawer"
+    <button ref={trigger} aria-expanded={expanded} aria-controls="dictionary-menu"
+      aria-haspopup="dialog" onClick={toggleMenu}><Icon name="Menu"/>Menu</button>
+    <dialog ref={dialog} id="dictionary-menu" onClose={()=>setExpanded(false)} aria-label={panel || 'Main menu'} className="drawer"
       onCancel={e=>{e.preventDefault();close()}}
       onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
       <header className="bar">
@@ -519,6 +553,7 @@ export function App(){
   const [savedView,setSavedView]=useState(false)
   const [favorites,setFavorites]=useState(loadFavorites)
   const [filter,setFilter]=useState('')
+
   const [suggest,setSuggest]=useState(false)
   const [storageError,setStorageError]=useState(false)
   const savedIds=new Set(favorites.map(entryKey))
@@ -639,8 +674,10 @@ export function App(){
 
   return (
     <main className="reader" data-theme={settings.theme} style={{'--size':settings.size+'px'}}>
+      <h1>{savedView?'Favorites':<>English <span>↔</span> Falam Dictionary</>}</h1>
       <header className="readerNav">
-        <Menu {...{settings,update,savedView,setSavedView,change,recent,setRecent,state}}/>
+        <Menu {...{settings,update,savedView,change,recent,setRecent,state}}
+          setSavedView={value=>{setFilter('');setSavedView(value)}}/>
 
         {!isOnline && (
           <a
@@ -653,11 +690,7 @@ export function App(){
             PDF review
           </a>
         )}
-        <button className="savedLink" onClick={()=>{setFilter('');setSavedView(!savedView)}}>
-          <Star active={savedView}/>{savedView?'Back to dictionary':'Favorites'}
-        </button>
       </header>
-      <h1>{savedView?'Favorites':<>English <span>↔</span> Falam Dictionary</>}</h1>
       <div className="search">
 
         <div className="field">

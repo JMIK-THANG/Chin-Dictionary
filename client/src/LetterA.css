@@ -384,7 +384,7 @@ body:has(.reader[data-theme="Dark"]) {
     color-scheme:dark;
   }
 }
-body:has(.drawer[open]) {overflow:hidden}
+body:has(.drawer:modal) {overflow:hidden}
 .reader {padding-top:6px}
 .reader .field,.reader input,.reader .sound {background:var(--paper);color:var(--ink)}
 .reader .field,.reader .sense + .sense,.reader .examples {border-color:var(--rule)}
@@ -513,9 +513,9 @@ main.reader {
   clip-path:ellipse(78% 100% at 50% 0);
 }
 .readerNav {
-  max-width:1120px;
+  max-width:840px;
   margin:auto;
-  min-height:68px;
+  min-height:56px;
   justify-content:space-between;
 }
 .readerNav > button,.readerNav .reviewLink {color:white}
@@ -526,7 +526,8 @@ main.reader {
   color:white;
   text-align:center;
   font:bold clamp(30px,3.6vw,44px)/1.2 Georgia,serif;
-  margin:20px auto 26px;
+  margin:0 auto;
+  padding-top:38px;
   letter-spacing:-.025em;
 }
 .reader > h1 span {color:#a9ccff}
@@ -555,7 +556,7 @@ main.reader {
 @media(max-width:720px) {
   main.reader {padding:0 12px 32px}
   .readerNav {min-height:54px}
-  .reader > h1 {font-size:clamp(20px,6vw,30px);margin:10px auto 19px}
+  .reader > h1 {font-size:clamp(20px,6vw,30px);padding-top:20px}
   .reader::before {height:236px;clip-path:ellipse(95% 100% at 50% 0)}
   .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
   .reader .field input {font-size:16px}
@@ -567,4 +568,36 @@ main.reader {
 @media(max-width:380px) {
   .browseHome nav {grid-template-columns:repeat(6,1fr)}
   .reader .field > svg {display:none}
+}
+
+.readerNav > button:first-child {margin-left:-10px}
+.drawer nav span {white-space:nowrap}
+@media (min-width:1172px) {
+  /* 260px panel + 24px gap + 840px reader, with 24px outer gutters. */
+  main.reader {padding-left:clamp(24px,1480px - 100%,308px)}
+  .readerNav {position:relative}
+  .readerNav > button:first-child {margin-left:-294px}
+  .readerNav .drawer {
+    position:absolute;
+    inset:100% auto auto -284px;
+    width:260px;
+    height:auto;
+    max-height:calc(100dvh - 170px);
+    padding:4px 12px 14px;
+    border-radius:16px;
+    box-shadow:0 8px 34px #001d501c,0 0 0 1px #7792bb25;
+  }
+  .drawer .bar h2 {font-size:17px}
+  .drawer nav {margin-top:6px}
+  .drawer .modes button {flex-direction:column}
+  .drawer .prefs label {font-size:15px}
+  .drawer .prior {min-width:0}
+  .drawer .prior svg {width:20px}
+}
+@media (min-width:1172px) and (prefers-reduced-motion:no-preference) {
+  .readerNav .drawer {transition:opacity 180ms ease,transform 200ms ease}
+  @starting-style {
+    .readerNav .drawer[open] {opacity:0;transform:translateX(-16px)}
+  }
+  .readerNav .drawer.closing {opacity:0;transform:translateX(-16px)}
 }
