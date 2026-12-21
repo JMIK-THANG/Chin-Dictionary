@@ -107,9 +107,7 @@ label {
   padding: 0 12px;
   color: var(--green);
 }
-.field:focus-within {
-  box-shadow: 0 0 0 2px var(--green);
-}
+.reader[data-keyboard] .field:has(input:focus) {outline:3px solid #438dff;outline-offset:3px}
 input {
   min-width: 0;
   flex: 1;
@@ -510,8 +508,8 @@ main.reader {
   z-index:-1;
   inset:0 0 auto;
   height:clamp(315px,32vw,365px);
-  background:linear-gradient(108deg,#00246d,#003698 50%,#004bd8);
-  clip-path:ellipse(78% 100% at 50% 0);
+  background:#ffead7 url('./chin-panorama.webp') center 60% / cover no-repeat;
+  mask-image:linear-gradient(black 68%,transparent);
 }
 .readerNav {
   max-width:var(--reader-width);
@@ -534,7 +532,6 @@ main.reader {
 .reader > h1 span {color:#a9ccff}
 .reader .search,.readingPane {max-width:var(--reader-width);margin:auto}
 .reader .field {margin:0;padding:5px 5px 5px 18px;border:0;border-radius:15px;min-height:58px}
-.reader .field:focus-within {box-shadow:0 0 0 3px #88b8ff}
 .reader .field > svg {flex:none;color:var(--muted)}
 .reader .field .submitWord {background:#0757dc;color:white;font:600 16px system-ui;padding:12px 28px;border-radius:11px}
 .reader .field .submitWord:hover {background:#003da9}
@@ -554,7 +551,6 @@ main.reader {
   .readerNav {position:absolute;inset:0 12px auto;min-height:54px}
   .readerNav > button:first-child {width:44px;justify-content:center}
   .reader > h1 {font-size:clamp(20px,6vw,30px);padding:54px 0 18px}
-  .reader::before {height:236px;clip-path:ellipse(95% 100% at 50% 0)}
   .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
   .reader .field input {font-size:16px}
   .reader .field .submitWord {padding:11px 12px;font-size:14px}
@@ -688,24 +684,50 @@ main.reader {
     color:var(--wine);
   }
   .reader[data-landing=true] .dictionaryTitle {display:block}
-  .reader[data-landing=true] > h1::after {
-    content:"";display:block;width:20%;max-width:90px;height:3px;
-    border-radius:3px;margin:12px auto 0;background:var(--wine);
-  }
   .reader[data-landing=false]::before {height:184px;background-position:center 58%;background-size:cover}
   .reader[data-landing=false] > h1 {padding-top:60px}
   .reader .field {
     border-radius:40px;padding:4px 5px 4px 16px;gap:7px;
     box-shadow:0 6px 18px #10254b38;
   }
-  .reader .field:focus-within {box-shadow:0 0 0 2px var(--wine),0 6px 18px #10254b30}
   .reader .field .submitWord {
-    display:grid;place-items:center;background:var(--wine);
+    display:grid;place-items:center;
     width:50px;height:40px;padding:0;border-radius:25px;flex:none;
   }
-  .reader .field .submitWord:hover {background:#77001a}
   .reader .submitWord span {display:none}
   .reader .submitWord svg {display:block}
   .reader .searchHint {display:block;text-align:center;font:italic 15px/1.4 Georgia,serif;margin:9px 0}
   .reader[data-landing=true] .search {max-width:510px;width:96%}
+}
+
+@media (min-width:721px) {
+  main.reader {background:color-mix(in srgb,var(--paper) 94%,#dc9a56)}
+  .reader::before {
+    height:clamp(300px,24vw,390px);
+    background-position:center 57%;
+  }
+  .reader > h1 {
+    display:flex;align-items:center;justify-content:center;gap:.23em;
+    color:#40111a;text-shadow:0 1px 6px #fff5e8;
+    padding-top:32px;
+  }
+  .reader > h1 span {color:inherit}
+  .reader .readerBook {display:block;width:1.44em;margin-right:.14em}
+  .readerNav {min-height:clamp(100px,9vw,150px);align-items:flex-end;padding-bottom:8px}
+  .readerNav > button:first-child {background:#082956e8}
+  .reader .readerNav > button:first-child:is(:hover,[aria-expanded=true]) {background:#15385e}
+  .readerNav .reviewLink {background:#082956de;padding:6px 10px;border-radius:8px}
+  .reader .field {box-shadow:0 5px 20px #24192038}
+  .reader .field .submitWord {background:#86132a}
+  .reader .field .submitWord:hover {background:#650d20}
+  .readerNav .drawer:has(> nav) {
+    background-color:color-mix(in srgb,var(--paper) 88%,#e2a652);
+    background-image:linear-gradient(to bottom,color-mix(in srgb,var(--paper) 88%,#e2a652),transparent 70%),
+      url('./chin-panorama.webp');
+    background-position:right bottom;
+    background-repeat:no-repeat;
+    background-size:100% 210px,auto 210px;
+    padding-bottom:174px;
+  }
+  .drawer nav button[aria-current=page] {background:color-mix(in srgb,var(--paper) 68%,#edac4c)}
 }

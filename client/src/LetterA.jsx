@@ -394,7 +394,7 @@ function Icon({name}){
     Back:'M15 4l-8 8 8 8',
     Search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
     History:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
-    Settings:'M4 7h4m4 0h8M4 17h8m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    Settings:'M10 2h4l.5 2.3 1.7.7 2-1.3 2.1 2.1-1.3 2 .7 1.7L22 10v4l-2.3.5-.7 1.7 1.3 2-2.1 2.1-2-1.3-1.7.7L14 22h-4l-.5-2.3-1.7-.7-2 1.3-2.1-2.1 1.3-2-.7-1.7L2 14v-4l2.3-.5.7-1.7-1.3-2 2.1-2.1 2 1.3 1.7-.7ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z',
     Light:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
     Dark:'M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12Z',
     System:'M2 4h20v13H2zM12 17v4m-4 0h8'
@@ -544,6 +544,12 @@ function WaterPreview({rows,rate,savedIds,onFavorite}){
 
 export function App(){
   const [settings,update]=useState(preferences)
+  const reader=React.useRef(null)
+  useEffect(()=>{
+    const keyboard=e=>{if(e.key==='Tab')reader.current?.setAttribute('data-keyboard','')}
+    document.addEventListener('keydown',keyboard)
+    return ()=>document.removeEventListener('keydown',keyboard)
+  },[])
   const [mobile,setMobile]=useState(()=>window.matchMedia?.('(max-width: 720px)').matches ?? false)
   useEffect(()=>{
     const screen=window.matchMedia?.('(max-width: 720px)')
@@ -685,7 +691,8 @@ export function App(){
   }
 
   return (
-    <main className="reader" data-landing={!savedView && (idle || suggest)} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
+    <main className="reader" ref={reader} onPointerDown={e=>e.currentTarget.removeAttribute('data-keyboard')}
+      data-landing={!savedView && (idle || suggest)} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
       <h1>{savedView?'Favorites':<>
         <svg className="readerBook" viewBox="0 0 80 52" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" aria-hidden="true">
           <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
