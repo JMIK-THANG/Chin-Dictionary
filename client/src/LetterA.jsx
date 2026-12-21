@@ -466,7 +466,7 @@ function Menu({settings,update,savedView,setSavedView,change,recent,setRecent,st
   const current=savedView?'Favorites':state.letter || state.browse?'Browse A–Z':'Search'
   return <>
     <button ref={trigger} aria-expanded={expanded} aria-controls="dictionary-menu"
-      aria-haspopup="dialog" onClick={toggleMenu}><Icon name="Menu"/>Menu</button>
+      aria-label="Menu" aria-haspopup="dialog" onClick={toggleMenu}><Icon name="Menu"/><span>Menu</span></button>
     <dialog ref={dialog} id="dictionary-menu" onClose={()=>setExpanded(false)} aria-label={panel || 'Main menu'} className="drawer"
       onCancel={e=>{e.preventDefault();close()}}
       onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
@@ -749,18 +749,11 @@ export function App(){
             rate={settings.speed} favorite collapsible onFavorite={toggleFavorite}/>)}
         </section>
       ):idle?(
-        <div className="browseHome">
-          <h2>Browse by letter</h2>
-          <nav aria-label="Browse by letter">
-            {[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=>
-              <button key={letter} onClick={()=>change({q:'',letter,browse:false})}>{letter}</button>)}
-          </nav>
-          {recent.length>0 && <>
+        recent.length>0 && <div className="browseHome">
             <h2>Recent searches</h2>
             {recent.map(word=><button key={word} className="prior" onClick={()=>change({q:word,letter:'',browse:false})}>
               {word}<span aria-hidden="true">↖</span>
             </button>)}
-          </>}
         </div>
       ):error?(
         <p role="alert">

@@ -549,24 +549,20 @@ main.reader {
 .readingPane .entry .sound {color:var(--accent)}
 .readingPane .star[aria-pressed=true] {color:var(--accent)}
 .browseHome h2 {font:700 23px Georgia,serif;margin:14px 0 18px}
-.browseHome nav {display:grid;grid-template-columns:repeat(13,1fr);gap:6px}
-.browseHome nav + h2 {margin-top:32px}
-.browseHome nav button {padding:0;min-height:44px;border-radius:8px;background:color-mix(in srgb,var(--paper) 92%,#438dff);font:600 16px system-ui}
-.browseHome nav button:hover {background:#0757dc;color:white}
 @media(max-width:720px) {
   main.reader {padding:0 12px 32px}
-  .readerNav {min-height:54px}
-  .reader > h1 {font-size:clamp(20px,6vw,30px);padding-top:20px}
+  .readerNav {position:absolute;inset:0 12px auto;min-height:54px}
+  .readerNav > button:first-child {width:44px;justify-content:center}
+  .readerNav > button:first-child span {display:none}
+  .reader > h1 {font-size:clamp(20px,6vw,30px);padding:54px 0 18px}
   .reader::before {height:236px;clip-path:ellipse(95% 100% at 50% 0)}
   .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
   .reader .field input {font-size:16px}
   .reader .field .submitWord {padding:11px 12px;font-size:14px}
   .readingPane {margin-top:16px;padding:10px 16px 20px;border-radius:14px}
-  .browseHome nav {grid-template-columns:repeat(7,1fr);gap:4px}
   .browseHome h2 {font-size:20px}
 }
 @media(max-width:380px) {
-  .browseHome nav {grid-template-columns:repeat(6,1fr)}
   .reader .field > svg {display:none}
 }
 
@@ -601,3 +597,6 @@ main.reader {
   }
   .readerNav .drawer.closing {opacity:0;transform:translateX(-16px)}
 }
+
+.drawer button[aria-label="Close menu"] {border:0;border-radius:50%;outline:none}
+.drawer button[aria-label="Close menu"]:focus-visible {background:var(--soft);color:var(--accent)}
