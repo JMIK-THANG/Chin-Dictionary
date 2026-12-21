@@ -580,8 +580,11 @@ main.reader {
     position:absolute;
     z-index:2;
     top:var(--search-top);
-    left:24px;
-    width:var(--control-size);
+    left:14px;
+    max-width:none;
+    /* Center the trigger in the available space left of the reader. */
+    width:max(var(--control-size), calc((100% - var(--reader-width)) / 2 - 28px));
+    justify-content:center;
     min-height:0;
     padding:0;
   }
@@ -591,14 +594,13 @@ main.reader {
     border-radius:15px;
   }
   .readerNav .reviewLink {position:absolute;bottom:calc(100% + 8px);white-space:nowrap}
-  .reader .search {
-    max-width:none;
-    margin:0 0 0 calc(var(--control-size) + 14px);
+  .reader .search,.reader .readingPane {
+    max-width:min(var(--reader-width), calc(100% - 124px));
   }
   .readerNav .drawer {
     position:absolute;
     inset:calc(100% + 12px) auto auto 0;
-    width:clamp(300px,24vw,340px);
+    width:max(340px,100%);
     max-width:none;
     height:max(140px,calc(100dvh - var(--menu-top) - 24px));
     max-height:none;
