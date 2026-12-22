@@ -149,6 +149,14 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
+function displayMeaning(word, meaning){
+  // Keep the printed translation intact for search and source review.
+  if(word==='chair' && meaning==='kalaṭheng, tohkham sang (kutkaih nei khal a um)'){
+    return 'tohkham sang (kutkaih nei khal a um), kalaṭheng'
+  }
+  return meaning
+}
+
 export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false,compact=false}){
   const [visible,show]=useState(!collapsible || open)
   const [listen,setListen]=useState('')
@@ -264,7 +272,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
 
 
 
-            {d.falamMeaning ? <strong className="meaning">{d.falamMeaning}</strong> : d.englishMeaning}
+            {d.falamMeaning ? <strong className="meaning">{displayMeaning(row.english,d.falamMeaning)}</strong> : d.englishMeaning}
             {d.usage && <div className="usage">{d.usage}</div>}
 
             {d.falamMeaning && d.englishMeaning && (
