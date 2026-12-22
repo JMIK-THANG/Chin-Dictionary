@@ -152,7 +152,7 @@ function stopTrackingSpeech(){
 function displayMeaning(word, meaning){
   // Keep the printed translation intact for search and source review.
   if(word==='chair' && meaning==='kalaṭheng, tohkham sang (kutkaih nei khal a um)'){
-    return 'tohkham sang (kutkaih nei khal a um), kalaṭheng'
+    return 'tohkham, tohkham sang (kutkaih nei khal a um), kalaṭheng'
   }
   return meaning
 }
