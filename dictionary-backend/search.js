@@ -18,6 +18,9 @@ const spelling = text => String(text ?? "").normalize("NFC").toLowerCase()
 // User-supplied query variant only. It is not a printed translation.
 const falamAliases = new Map([["songtingtang", "tingtang"]]);
 
+// Additional Falam lookups keep existing matches and the original printed wording.
+const preferredHeads = new Map([["tokham", "chair"], ["tohkham", "chair"]]);
+
 const plain = (head) => normalize(head).replace(/\d+$/, "");
 
 // The PDF ranges use the original per-letter record numbers, not Mongo ObjectIds.
@@ -110,7 +113,14 @@ function makeSearch(data) {
       falam,
       // A trailing parenthesis qualifies the translation, e.g. ṭingṭang (phaidar).
       // Preserve the complete meaning for searches including the parenthesis.
-      qualified: falam.map(s => s.replace(/(?:\([^()]*\))+[.,;!?]?$/u, "")),
+      qualified: falam.flatMap(s => {
+        const base = s.replace(/(?:\([^()]*\))+[.,;!?]?$/u, "");
+        // Match the final translation in lists like "ihnak, ihkhun (ihphah thawn)".
+        // Remove the note before splitting so its examples aren't translations.
+        const last = Math.max(base.lastIndexOf(","), base.lastIndexOf(";"));
+        return base !== s && last >= 0 && last < base.length - 1
+          ? [base, base.slice(last + 1)] : [base];
+      }),
       meanings: (row.definition || []).flatMap(d => (d.falamMeaning || "")
         .split(/[,;]+/).map(part => normalize(part).replace(/[.!?]+$/, "")).filter(Boolean)),
       all: row.manual ? normalize(row.text) : ""
@@ -245,6 +255,10 @@ function makeSearch(data) {
       found = prefixes;
     } else {
       found = found.filter(hit => hit.rank <= (best <= 3 ? 3 : 7));
+    }
+    const preferred = mode === "en" ? null : preferredHeads.get(q);
+    if (preferred) {
+      for (const row of heads.get(preferred) || []) found.unshift({row});
     }
     found = [...new Set(found.map(({row}) => groups.get(row) || row))];
     return paginate(found, page, suggestions);
