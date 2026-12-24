@@ -748,7 +748,7 @@ main.reader {
   .homeTitle {display:flex;align-items:center;justify-content:center;gap:.23em}
 }
 
-.readerNav .drawer:has(> nav),.desktopLinks {
+.readerNav .drawer:has(> nav) {
   --menu-paper:color-mix(in srgb,var(--paper) 88%,#e2a652);
   background:linear-gradient(var(--menu-paper),transparent 85%) right bottom / 100% var(--scene-height) no-repeat,
              url('./assets/chin-panorama.webp') right bottom / auto var(--scene-height) no-repeat var(--menu-paper);
@@ -757,51 +757,48 @@ main.reader {
   --scene-height:clamp(0px,100dvh - 400px,220px);
   padding-bottom:var(--scene-height);
 }
-@media (min-width:721px) and (max-width:1239px) {
+@media (min-width:721px) and (max-width:1023px) {
   .readerNav {position:absolute;top:18px;left:18px;min-height:0;padding:0}
   .reader > h1 {padding:80px 0 72px}
 }
 @media (min-width:1024px) {
-  .reader > h1 {height:244px;padding:0;align-items:center}
-  .homeTitle {flex-wrap:wrap;row-gap:10px}
-  .reader > h1 .dictionaryTitle {
-    flex-basis:100%;text-align:center;letter-spacing:.055em;
-    font:500 30px/1.1 Georgia,serif;
+  .reader > h1 {height:244px;padding:0 0 4px;align-items:center}
+  .homeTitle:has(.languages) {
+    display:grid;grid-template-columns:1fr max-content 1fr;gap:8px .23em;
   }
-}
-@media (min-width:1240px) {
-  main.reader {padding:0 16px 18px}
-  .readerBody {
-    display:grid;align-items:start;gap:20px;
-    grid-template-columns:clamp(208px,calc((100% - var(--reader-width))/2 - 20px),250px) var(--reader-width);
-    max-width:1500px;margin:auto;
+  .reader > h1 .dictionaryTitle {
+    grid-column:2;display:flex;justify-content:space-between;
+    font:400 30px/1.1 Georgia,serif;letter-spacing:normal;
   }
   .reader .readerNav {
-    position:sticky;top:16px;z-index:2;width:100%;min-height:0;padding:0;margin:0;
+    position:absolute;inset:14px 24px auto;z-index:2;
+    width:auto;max-width:830px;margin:auto;min-height:0;padding:0;
   }
   .readerNav > button:first-child,.drawer .bar [aria-label="Back"] {display:none}
   .desktopLinks {
-    height:max(300px,100dvh - 262px);width:100%;
-    --scene-height:clamp(0px,100dvh - 570px,190px);
-    display:grid;grid-template-rows:repeat(5,1fr);align-items:center;
-    padding:12px 12px var(--scene-height);border-radius:18px;
-    box-shadow:0 8px 34px #001d5014,0 0 0 1px #7792bb25;
+    display:flex;align-items:stretch;justify-content:space-evenly;width:100%;height:48px;
+    background:rgb(255 246 231 / 68%);border:1px solid #40111a1a;
+    border-radius:999px;box-shadow:0 2px 8px #40111a0a;
   }
   .desktopLinks button {
-    display:flex;align-items:center;gap:12px;padding:0 14px;
-    font:500 16px system-ui;color:var(--ink);height:100%;max-height:60px;border-radius:12px;
+    position:relative;display:flex;align-items:center;gap:10px;padding:0 16px;
+    font:500 16px system-ui;color:#281519;border-radius:999px;
   }
-  .reader .desktopLinks button:is(:hover,[aria-expanded=true],[aria-current]) {
-    background:color-mix(in srgb,var(--paper) 68%,#edac4c);
+  .reader .desktopLinks button[aria-current] {background:transparent}
+  .reader .desktopLinks button:hover {background:#ffffff55}
+  .desktopLinks button:is([aria-current],[aria-expanded=true])::before {
+    content:"";position:absolute;inset:auto 14px 0;height:1px;background:#801c2e;
   }
   .desktopLinks button:nth-child(4)::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
   .readerNav .drawer {
-    position:absolute;inset:0 auto auto calc(100% + 10px);
-    width:360px;max-width:360px;height:auto;max-height:calc(100dvh - 264px);
+    position:absolute;inset:calc(100% + 8px) auto auto 0;
+    width:360px;max-width:360px;height:auto;max-height:calc(100dvh - 90px);
     overflow-y:auto;overscroll-behavior:contain;
     padding:4px 14px 16px;border-radius:16px;
     box-shadow:0 8px 34px #001d501c,0 0 0 1px #7792bb25;
   }
+  .readerNav .drawer[data-panel="Settings"] {left:auto;right:0}
+  .readerNav .drawer[data-panel="Browse A–Z"] {left:auto;right:12%}
   .readerNav .drawer .bar h2 {grid-column:1/3;text-align:left}
 }
 .reader .daily {display:block;max-width:var(--reader-width);margin:48px auto 0}

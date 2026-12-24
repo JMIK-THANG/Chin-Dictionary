@@ -475,14 +475,14 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
     const menu=dialog.current
     if(menu.open)return close()
     setPanel('')
-    if(window.matchMedia('(min-width: 1240px)').matches)menu.show()
+    if(window.matchMedia('(min-width: 1024px)').matches)menu.show()
     else menu.showModal()
     setExpanded(true)
   }
 
   useEffect(()=>{
     if(!expanded)return
-    const desktop=window.matchMedia('(min-width: 1240px)')
+    const desktop=window.matchMedia('(min-width: 1024px)')
     const dismiss=e=>{
       if(!desktop.matches)return
       if(e.type==='keydown'){
@@ -834,7 +834,7 @@ export function App(){
   return (
     <main className="reader" ref={reader} onPointerDown={e=>e.currentTarget.removeAttribute('data-keyboard')}
       data-landing={!savedView && (idle || suggest)} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
-      <h1><a className="homeTitle" href={location.pathname} onClick={e=>{
+      <h1><a aria-label={savedView?"Favorites":"English ↔ Falam Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
         e.preventDefault()
         setSavedView(false)
         change({q:'',letter:'',browse:false})
@@ -843,7 +843,8 @@ export function App(){
           <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
           <path d="M9 11H3V46H34Q40 52 46 46H77V11H71"/>
         </svg>
-        English <span>↔</span> Falam <span className="dictionaryTitle">Dictionary</span>
+        <span className="languages">English ↔ Falam</span>{' '}
+        <span className="dictionaryTitle">{[...'Dictionary'].map((letter,i)=><span key={i}>{letter}</span>)}</span>
       </>}</a></h1>
       <div className="readerBody">
       <header className="readerNav">
