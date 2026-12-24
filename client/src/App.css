@@ -762,7 +762,8 @@ main.reader {
   .reader > h1 {padding:80px 0 72px}
 }
 @media (min-width:1024px) {
-  .reader > h1 {height:244px;padding:0 0 4px;align-items:center}
+  .reader::before {height:clamp(352px,28vw,440px)}
+  .reader > h1 {height:274px;padding:12px 0 0;align-items:center}
   .homeTitle:has(.languages) {
     display:grid;grid-template-columns:1fr max-content 1fr;gap:8px .23em;
   }

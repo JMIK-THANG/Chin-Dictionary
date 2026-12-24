@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { months, occasions } from './data/wordOfTheDay.js'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || ''
@@ -626,28 +627,12 @@ function ResultGroup({rows,query,rate,savedIds,onFavorite}){
   </div>
 }
 
-// Monthly choices refer to existing entries. A specific date can override the rotation.
-const months=[
-  'hope purpose courage ambition resolution future',
-  'unity love friendship harmony heritage respect',
-  'growth flower seed garden blossom plant',
-  'faith renewal life light hope belief',
-  'family mother father child care love',
-  'education wisdom success knowledge skill study',
-  'freedom independence liberty justice community peace',
-  'strength patience effort endurance determination courage',
-  'study school lesson book curiosity knowledge',
-  'seed fruit garden autumn grain rice',
-  'gratitude blessing thank gift love friendship',
-  'joy light winter peace family Christmas'
-]
-const occasions={'01-01':'hope','02-20':'unity','12-25':'peace'}
 function DailyWord({change,rate,savedIds,onFavorite}){
   const [today,setToday]=useState(()=>new Date())
   const [item,setItem]=useState(null)
   const month=today.getMonth(),day=today.getDate()
   const date=[month+1,day].map(n=>String(n).padStart(2,'0')).join('-')
-  const words=months[month].split(' ')
+  const words=months[month]
   const word=occasions[date] || words[(day-1)%words.length]
   useEffect(()=>{
     const next=new Date(today.getFullYear(),month,day+1)
