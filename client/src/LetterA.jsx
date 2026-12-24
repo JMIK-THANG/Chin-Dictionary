@@ -37,7 +37,15 @@ export function Example({items,source}){
   </ul></div>
 }
 
-function PdfBlocks({row}){
+function ExampleGroup({fold,count,children}){
+  if(!fold || !count)return children
+  return <details className="foldExamples">
+    <summary>{count} {count===1?'example':'examples'}</summary>
+    {children}
+  </details>
+}
+
+function PdfBlocks({row,compact}){
   if(!row.pdfBlocks)return null
 
   if(!row.definition.length && row.pdfBlocks.every(b=>b.kind==='grammar')){
@@ -66,6 +74,7 @@ function PdfBlocks({row}){
           {before.trim()!==':' && before}
 
           {b.examples.length>0 && (
+            <ExampleGroup fold={compact && (i>0 || row.definition.length>0) && !!before.trim()} count={b.examples.length}>
             <div className="examples">
 
               <ul>
@@ -84,6 +93,7 @@ function PdfBlocks({row}){
                 })}
               </ul>
             </div>
+            </ExampleGroup>
           )}
         </div>
       </div>
@@ -149,6 +159,13 @@ function stopTrackingSpeech(){
   activeSpeech=null
 }
 
+function displayHeadword(word){
+  // These numbers belong to the names, not the dictionary's entry numbering.
+  if(['MI5','MI6','QE2'].includes(word))return word
+  const match=word.match(/^(.+?)([1-5])$/)
+  return match?<>{match[1]}<sup className="entryNumber">{match[2]}</sup></>:word
+}
+
 function displayMeaning(word, meaning){
   // Keep the printed translation intact for search and source review.
   if(word==='chair' && meaning==='kalaṭheng, tohkham sang (kutkaih nei khal a um)'){
@@ -157,7 +174,7 @@ function displayMeaning(word, meaning){
   return meaning
 }
 
-export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false,compact=false}){
+export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,parent,compound=false,compact=false,query=""}){
   const [visible,show]=useState(!collapsible || open)
   const [listen,setListen]=useState('')
 
@@ -244,12 +261,13 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
 
   const children=<>
       {row.related?.map(child=><Entry key={entryKey(child)} row={child}
-        parent={row.english} open={open} rate={rate}/>)}
+        parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
       {row.compounds?.map(child=><Entry key={entryKey(child)} row={child}
-        compound parent={row.english} open={open} rate={rate}/>)}
+        compound parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
   </>
   const firstPhrase=compact?defs.findIndex(d=>d.partOfSpeech==='phrase'):-1
-  const split=firstPhrase<0?defs.length:firstPhrase
+  const split=firstPhrase>0 && defs.slice(firstPhrase).every(d=>d.partOfSpeech==='phrase')
+    ?firstPhrase:defs.length
   const renderSense=(d,i)=>(
         <React.Fragment key={d.sourceKey || i}>
         {(d.partOfSpeech || printedPOS) && (!i || (d.partOfSpeech || printedPOS)!==(defs[i-1].partOfSpeech || printedPOS)) &&
@@ -263,7 +281,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
 
           <div>
             {d.headword && d.headword!==row.english && (
-              <strong>{d.headword} </strong>
+              <strong>{displayHeadword(d.headword)} </strong>
             )}
 
             {d.phraseContext && (
@@ -279,12 +297,9 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
               <div>{d.englishMeaning}</div>
             )}
 
-            {compact && i>0 && d.examples?.length>0 ? (
-              <details className="waterExamples">
-                <summary>{d.examples.length} {d.examples.length===1?"example":"examples"}</summary>
-                <Example items={d.examples} source={d.sourceText}/>
-              </details>
-            ) : <Example items={d.examples} source={d.sourceText}/>}
+            <ExampleGroup fold={compact && i>0 && !!(d.falamMeaning || d.englishMeaning)} count={d.examples?.length}>
+              <Example items={d.examples} source={d.sourceText}/>
+            </ExampleGroup>
           </div>
         </div>
         </React.Fragment>
@@ -295,8 +310,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
       <header>
         <Heading>{compound && <span aria-hidden="true">□ </span>}{collapsible?
           <button className="savedTitle" aria-expanded={visible} onClick={()=>show(!visible)}>
-            {row.english}
-          </button>:row.english}</Heading>
+            {displayHeadword(row.english)}
+          </button>:displayHeadword(row.english)}</Heading>
 
         {visible && 'speechSynthesis' in window && (
           <button
@@ -336,12 +351,12 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
       )}
 
       {defs.slice(0,split).map(renderSense)}
-      {split<defs.length && <details className="waterGroup">
+      {split<defs.length && <details className="foldGroup">
         <summary>Phrases</summary>
         {defs.slice(split).map((d,i)=>renderSense(d,split+i))}
       </details>}
 
-      {row.pdfBlocks && <PdfBlocks row={row}/>}
+      {row.pdfBlocks && <PdfBlocks row={row} compact={compact}/>}
 
       {defs.length>0 || row.pdfBlocks ? (
         <>
@@ -362,7 +377,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
           )}
 
           {defs.length>0 && row.phrases.length>0 && (
-            <details open={open}>
+            <details open={!compact && open}>
               <summary>Idioms &amp; phrasal verbs</summary>
               {row.phrases.map((p,i)=><p key={i}>{p.text}</p>)}
             </details>
@@ -376,7 +391,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
       )}
       {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
       {compact && (row.related?.length || row.compounds?.length) ?
-        <details className="waterGroup"><summary>Derived words &amp; compounds</summary>{children}</details>
+        <details className="foldGroup" open={matchesChild(row,query)}><summary>Derived words &amp; compounds</summary>{children}</details>
         : children}
       </>}
     </Root>
@@ -529,7 +544,32 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
   </>
 }
 
-function WaterPreview({rows,rate,savedIds,onFavorite}){
+function matchesChild(row,query){
+  return !!query && [row.related,row.compounds].some(list=>list?.some(child=>
+    foldWord(child.english.replace(/\d+$/,''))===foldWord(query) || matchesChild(child,query)))
+}
+
+function readingLength(row){
+  const senses=[...row.definition,...(row.pdfBlocks || [])]
+  const children=[...(row.related || []),...(row.compounds || [])]
+  return senses.reduce((n,d)=>n+1+(d.examples?.length || 0),0)
+    +(row.phrases?.length || 0)+(row.entryExamples?.length || 0)
+    +children.reduce((n,child)=>n+1+readingLength(child),0)
+}
+
+function Results({rows,query,...props}){
+  const groups=[]
+  for(const row of rows){
+    const previous=groups.at(-1)
+    const base=row.english.replace(/\d+$/,'')
+    if(query && previous && base===previous.base && base!==row.english)previous.rows.push(row)
+    else groups.push({base,rows:[row]})
+  }
+  return groups.map(group=><ResultGroup key={entryKey(group.rows[0])} rows={group.rows} query={query} {...props}/>)
+}
+
+function ResultGroup({rows,query,rate,savedIds,onFavorite}){
+  const compact=rows.reduce((n,row)=>n+readingLength(row),0)>=6
   const container=React.useRef(null)
   const [expanded,setExpanded]=useState(false)
   const sections=()=>[...container.current.querySelectorAll('details')]
@@ -537,14 +577,14 @@ function WaterPreview({rows,rate,savedIds,onFavorite}){
     for(const section of sections())section.open=!expanded
     setExpanded(!expanded)
   }
-  return <div className="waterPreview" ref={container}
+  return <div className={compact?"foldable":"shortResult"} ref={container}
     onToggleCapture={()=>setExpanded(sections().every(section=>section.open))}>
-    <button className="waterToggle" onClick={toggleAll}>{expanded?'Collapse all':'Expand all'}</button>
-    {rows.map(row=>{
-      const entry=<Entry key={entryKey(row)} row={row} compact={/^water[12]$/.test(row.english)}
+    {compact && <button className="foldToggle" data-expanded={expanded} onClick={toggleAll}>{expanded?'Collapse all':'Expand all'}</button>}
+    {rows.map((row,i)=>{
+      const entry=<Entry key={entryKey(row)} row={row} compact={compact} query={query} open={!!query && !compact && i===0}
         rate={rate} favorite={savedIds.has(entryKey(row))} onFavorite={onFavorite}/>
-      return row.english==='water2' ?
-        <details key={entryKey(row)} className="waterGroup"><summary>Verb</summary>{entry}</details>
+      return compact && i>0 ?
+        <details key={entryKey(row)} className="foldGroup"><summary><span>{displayHeadword(row.english)} {row.definition[0]?.partOfSpeech}</span></summary>{entry}</details>
         : entry
     })}
   </div>
@@ -832,17 +872,8 @@ export function App(){
             </p>
           )}
 
-          {state.q.trim().toLowerCase()==='water' ?
-            <WaterPreview rows={result.items} rate={settings.speed} savedIds={savedIds} onFavorite={toggleFavorite}/>
-            : result.items.map((row,i)=>(
-            <Entry
-              key={entryKey(row)}
-              rate={settings.speed} favorite={savedIds.has(entryKey(row))}
-              onFavorite={toggleFavorite}
-              row={row}
-              open={!!state.q && i===0}
-            />
-          ))}
+          <Results rows={result.items} query={state.q} rate={settings.speed}
+            savedIds={savedIds} onFavorite={toggleFavorite}/>
 
           {state.q && result.page<result.pages &&
             <button className="more" onClick={()=>change({page:result.page+1})}>Show more matches</button>}

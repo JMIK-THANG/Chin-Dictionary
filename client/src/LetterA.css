@@ -475,20 +475,33 @@ body:has(.drawer:modal) {overflow:hidden}
   .reader .entry .sense + .sense {margin-top:14px}
 }
 
-/* Compact reading trial for the exact water search. */
-.waterToggle {display:block;margin:8px 0 0 auto;padding:8px 0;font:500 14px system-ui;color:var(--muted)}
-.waterGroup {border-top:1px solid var(--rule);margin-top:12px}
-.waterGroup > summary {padding:13px 0;font:600 16px system-ui;color:var(--ink)}
-.waterExamples {margin:0}
-.waterExamples > summary {padding:6px 0;font:500 14px system-ui;color:var(--muted)}
+/* Keep short entries and entries with no foldable sections uncluttered. */
+.shortResult {display:contents}
+.foldable:not(:has(details)) .foldToggle {display:none}
+.foldable:not(:last-child) {border-bottom:1px solid var(--rule);padding-bottom:12px}
+.readingPane {--fold-blue:#1264dd}
+.reader .foldToggle {
+  display:flex;align-items:center;gap:9px;margin:8px 0 0 auto;padding:8px 4px;
+  font:600 14px system-ui;color:var(--fold-blue);background:transparent;border:0;
+}
+.reader .foldToggle:hover {background:transparent;text-decoration:underline}
+.foldToggle::after {
+  content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+  transform:translateY(-2px) rotate(45deg);
+}
+.foldToggle[data-expanded="true"]::after {transform:translateY(2px) rotate(225deg)}
+.foldGroup {border-top:1px solid var(--rule);margin-top:12px}
+.foldGroup > summary {padding:13px 0;font:600 16px system-ui;color:var(--ink)}
+.foldExamples {margin:0}
+.foldExamples > summary {padding:6px 0;font:500 14px system-ui;color:var(--muted)}
 @media (prefers-reduced-motion: no-preference) {
-  .waterPreview details::details-content {
+  .foldable details::details-content {
     overflow:clip;
     interpolate-size:allow-keywords;
     block-size:0;
     transition:block-size 200ms ease,content-visibility 200ms allow-discrete;
   }
-  .waterPreview details[open]::details-content {block-size:auto}
+  .foldable details[open]::details-content {block-size:auto}
 }
 
 /* Full-width sky, centered navigation and a shorter reading measure. */
@@ -747,3 +760,36 @@ main.reader {
   }
   .drawer nav button[aria-current=page] {background:color-mix(in srgb,var(--paper) 68%,#edac4c)}
 }
+
+.reader .entryNumber {vertical-align:super;font-size:.56em;line-height:0;font-weight:500;letter-spacing:normal;margin-left:.04em}
+
+.reader .readingPane details > summary {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  list-style:none;
+  min-height:34px;
+}
+.reader .readingPane summary::-webkit-details-marker {display:none}
+.reader .readingPane details > summary::before {
+  content:"";
+  flex:none;
+  width:8px;
+  height:8px;
+  margin:0 5px 4px 3px;
+  border:solid var(--fold-blue);
+  border-width:0 2.5px 2.5px 0;
+  transform:rotate(45deg);
+}
+.reader .readingPane details[open] > summary::before {
+  transform:rotate(225deg);
+  margin-block:4px 0;
+}
+.reader[data-theme="Dark"] .readingPane {--fold-blue:#80bcff}
+@media (prefers-color-scheme:dark) {
+  .reader[data-theme="System"] .readingPane {--fold-blue:#80bcff}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .reader .readingPane details > summary::before {transition:transform 180ms ease}
+}
+.shortResult:not(:last-child) .entry {border-bottom:1px solid var(--rule)}
