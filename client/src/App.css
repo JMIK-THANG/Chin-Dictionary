@@ -638,13 +638,12 @@ main.reader {
 .prefs input:focus-visible {outline-color:#1687e2}
 .prefs .sampleText {background:light-dark(#edf5ff,#152c42)}
 
-.readerBook,.searchHint,.submitWord svg {display:none}
+.readerBook,.submitWord svg {display:none}
 .reader > h1 .dictionaryTitle {color:inherit}
 
 @media (max-width:720px) {
   main.reader {
     --scene:clamp(266px,82vw,400px);
-    --wine:#990023;
     --navy:#09224b;
     background:color-mix(in srgb,var(--paper) 95%,#dd9866);
   }
@@ -669,11 +668,14 @@ main.reader {
   }
   .reader[data-landing=true] .readerBook {
     display:block;
-    width:clamp(48px,15vw,76px);
-    margin:0 auto 7px;
-    color:var(--wine);
+    width:clamp(38px,11vw,54px);
+    margin:0 auto 11px;
+    color:var(--navy);
   }
-  .reader[data-landing=true] .dictionaryTitle {display:block;margin-top:7px}
+  .reader[data-landing=true] .dictionaryTitle {
+    display:block;margin-top:7px;font-size:.78em;
+    letter-spacing:.28em;text-indent:.28em;
+  }
   .reader[data-landing=false]::before {height:184px;background-position:center 58%;background-size:cover}
   .reader[data-landing=false] > h1 {padding-top:60px}
   .reader .field {
@@ -686,7 +688,7 @@ main.reader {
   }
   .reader .submitWord span {display:none}
   .reader .submitWord svg {display:block}
-  .reader .searchHint {display:block;text-align:center;font:italic 15px/1.4 Georgia,serif;margin:9px 0}
+  .reader .field > svg {display:none}
   .reader[data-landing=true] .search {max-width:510px;width:96%}
 }
 
@@ -816,12 +818,13 @@ main.reader {
 .dailyExample {margin:10px 0 0;padding-left:14px;border-left:3px solid var(--accent);font:italic calc(var(--size) - 2px)/1.5 Georgia,serif}
 
 @media (max-width:720px) {
-  .reader .daily {margin:26px 4px 0}
-  .dailyLabel {gap:6px;font-size:15px}
-  .dailyLabel time {font-size:13px}
+  .reader .daily {margin:40px 4px 0}
+  .dailyLabel {gap:6px;font-size:15px;font-weight:500}
+  .dailyLabel time {font-size:12px}
   .dailyLabel svg:first-child {width:20px}
   .dailyLabel svg:last-of-type {display:none}
-  .reader .daily .entry header {gap:6px}
+  .reader .daily .entry {border-bottom:0;padding-top:14px}
+  .reader .daily .entry header {gap:8px}
   .daily .dailyWord {font-size:calc(var(--size) + 9px)}
   .dailyMeaning {order:5;flex-basis:100%;border:0;padding:0}
   .dailyExample {padding-left:10px;line-height:1.45}

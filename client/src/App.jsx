@@ -892,7 +892,6 @@ export function App(){
         </div>
       </div>
 
-      {idle && !savedView && <p className="searchHint">Search any word in English or Falam.</p>}
       {idle && !savedView && <DailyWord change={change} rate={settings.speed} savedIds={savedIds} onFavorite={toggleFavorite}/>}
       <div className="readingPane">
       {storageError && <p role="alert">Could not update favorites. Check browser storage or free up space.</p>}
