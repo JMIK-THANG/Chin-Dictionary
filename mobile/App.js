@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -107,7 +107,10 @@ function Home() {
     });
   }
 
+  const pageScroll = useRef(null);
+
   function search(text, initial = '') {
+    pageScroll.current?.scrollTo({ y: 0, animated: false });
     Keyboard.dismiss();
     closeMenu();
     setWord(text);
@@ -137,7 +140,7 @@ function Home() {
   return (
     <View style={styles.screen}>
       <StatusBar style="dark" />
-      <ScrollView
+      <ScrollView ref={pageScroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
@@ -234,7 +237,7 @@ function Home() {
           ) : (
             <>
               {!data.items.length && <Text>No results found.</Text>}
-              <Results rows={data.items} query={word.trim()} {...entryProps} />
+              <Results onWord={search} rows={data.items} query={word.trim()} {...entryProps} />
               <View style={styles.label}>
                 {page > 1 && (
                   <Pressable onPress={() => setPage(page - 1)}>

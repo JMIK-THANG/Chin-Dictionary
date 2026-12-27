@@ -1,6 +1,7 @@
 // Run with Node 24 from mobile after updating the private A-Z data.
 const { DatabaseSync } = require('node:sqlite');
 const { buildIndex } = require('../dictionary-backend/search');
+const synonyms = require('../client/src/data/synonyms.json');
 const rows = require('../scripts/output/AZ_pdf_checked_v2.json');
 const { index, groups, compounds, nested, heads } = buildIndex(rows);
 const db = new DatabaseSync('assets/dictionary.db');
@@ -20,7 +21,11 @@ const ids = new Map();
 function entry(row) {
   const { english, phonetic, definition = [], related } = row;
   return {
-    english, phonetic, definition, related: related?.map(entry),
+    english, phonetic,
+    definition: definition.map(d => ({
+      ...d, synonyms: synonyms[english + ':' + d.sourceKey] || d.synonyms,
+    })),
+    related: related?.map(entry),
     text: row.text, noPhonetic: row.noPhonetic, pdfBlocks: row.pdfBlocks,
     phrases: row.phrases, entryExamples: row.entryExamples,
     references: row.references, synonyms: row.synonyms,

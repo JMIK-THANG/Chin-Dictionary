@@ -848,3 +848,13 @@ main.reader {
   .dailyMeaning {order:5;flex-basis:100%;border:0;padding:0}
   .dailyExample {padding-left:10px;line-height:1.45}
 }
+
+.reader .senseSynonyms {margin:4px 0 8px}
+.reader .senseSynonyms summary {color:var(--accent)}
+.senseSynonyms > div {display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.reader .senseSynonyms button {
+  color:var(--accent);background:color-mix(in srgb,var(--paper) 93%,var(--accent));
+  font:inherit;font-size:max(15px,calc(var(--size) - 2px));
+  border-radius:8px;padding:6px 10px;min-height:34px;
+}
+.reader .senseSynonyms button:hover {text-decoration:underline}

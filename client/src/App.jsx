@@ -1,3 +1,4 @@
+import senseSynonyms from './data/synonyms.json'
 import React, { useEffect, useState } from 'react'
 import { months, occasions } from './data/wordOfTheDay.js'
 import './App.css'
@@ -41,6 +42,17 @@ function ExampleGroup({fold,count,children}){
   return <details className="foldExamples">
     <summary>{count} {count===1?'example':'examples'}</summary>
     {children}
+  </details>
+}
+
+function Synonyms({word,sense,onWord}){
+  const words=senseSynonyms[word+':'+sense.sourceKey] || sense.synonyms
+  if(!onWord || !words?.length)return null
+  return <details className="foldExamples senseSynonyms">
+    <summary>Synonyms</summary>
+    <div>{words.map(text=>
+      <button type="button" key={text} onClick={()=>onWord(text)}>{text}</button>
+    )}</div>
   </details>
 }
 
@@ -260,9 +272,9 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
 
   const children=<>
       {row.related?.map(child=><Entry key={entryKey(child)} row={child}
-        parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
+        onWord={onWord} parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
       {row.compounds?.map(child=><Entry key={entryKey(child)} row={child}
-        compound parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
+        compound onWord={onWord} parent={row.english} open={open} rate={rate} compact={compact} query={query}/>)}
   </>
   const firstPhrase=compact?defs.findIndex(d=>d.partOfSpeech==='phrase'):-1
   const split=firstPhrase>0 && defs.slice(firstPhrase).every(d=>d.partOfSpeech==='phrase')
@@ -299,6 +311,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
             <ExampleGroup fold={compact && i>0 && !!(d.falamMeaning || d.englishMeaning)} count={d.examples?.length}>
               <Example items={d.examples} source={d.sourceText}/>
             </ExampleGroup>
+            <Synonyms word={row.english} sense={d} onWord={onWord}/>
           </div>
         </div>
         </React.Fragment>
@@ -605,7 +618,7 @@ function Results({rows,query,...props}){
   return groups.map(group=><ResultGroup key={entryKey(group.rows[0])} rows={group.rows} query={query} {...props}/>)
 }
 
-function ResultGroup({rows,query,rate,savedIds,onFavorite}){
+function ResultGroup({rows,query,rate,savedIds,onFavorite,onWord}){
   const compact=rows.reduce((n,row)=>n+readingLength(row),0)>=6
   const container=React.useRef(null)
   const [expanded,setExpanded]=useState(false)
@@ -618,7 +631,7 @@ function ResultGroup({rows,query,rate,savedIds,onFavorite}){
     onToggleCapture={()=>setExpanded(sections().every(section=>section.open))}>
     {compact && <button className="foldToggle" data-expanded={expanded} onClick={toggleAll}>{expanded?'Collapse all':'Expand all'}</button>}
     {rows.map((row,i)=>{
-      const entry=<Entry key={entryKey(row)} row={row} compact={compact} query={query} open={!!query && !compact && i===0}
+      const entry=<Entry key={entryKey(row)} row={row} onWord={onWord} compact={compact} query={query} open={!!query && !compact && i===0}
         rate={rate} favorite={savedIds.has(entryKey(row))} onFavorite={onFavorite}/>
       return compact && i>0 ?
         <details key={entryKey(row)} className="foldGroup"><summary><span>{displayHeadword(row.english)} {row.definition[0]?.partOfSpeech}</span></summary>{entry}</details>
@@ -811,6 +824,12 @@ export function App(){
     set({...state,page:1,...patch})
   }
 
+  const lookupSynonym=word=>{
+    setSavedView(false)
+    change({q:word,letter:'',browse:false})
+    window.scrollTo(0,0)
+  }
+
   const landing=!savedView && (idle || suggest)
   const searchLabel=savedView?'Search favorites':'Search English or Chin'
 
@@ -902,7 +921,7 @@ export function App(){
         <section aria-label="Saved words">
           {!matching.length && <p role="status">{favorites.length?'No matching favorites.':'Tap the star beside a word to save it here.'}</p>}
           {matching.map((row,i)=><Entry key={entryKey(row)} row={row} open={i===0}
-            rate={settings.speed} favorite collapsible onFavorite={toggleFavorite}/>)}
+            rate={settings.speed} favorite collapsible onWord={lookupSynonym} onFavorite={toggleFavorite}/>)}
         </section>
       ):idle?null:error?(
         <p role="alert">
@@ -949,7 +968,7 @@ export function App(){
             </p>
           )}
 
-          <Results rows={result.items} query={state.q} rate={settings.speed}
+          <Results onWord={lookupSynonym} rows={result.items} query={state.q} rate={settings.speed}
             savedIds={savedIds} onFavorite={toggleFavorite}/>
 
           {state.q && result.page<result.pages &&

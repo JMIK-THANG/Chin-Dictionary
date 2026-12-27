@@ -23,7 +23,7 @@ function matchesChild(row, query) {
     keyOf(child.english) === keyOf(query) || matchesChild(child, query));
 }
 
-export default function Results({ rows, query, favorites, save, speed }) {
+export default function Results({ rows, query, favorites, save, speed, onWord }) {
   const groups = [];
   for (const row of rows) {
     const previous = groups.at(-1);
@@ -32,7 +32,7 @@ export default function Results({ rows, query, favorites, save, speed }) {
     else groups.push({ base, rows: [row] });
   }
   return groups.map(group => (
-    <Group key={query + ':' + group.rows[0]._id} rows={group.rows} query={query} favorites={favorites} save={save} speed={speed} />
+    <Group key={query + ':' + group.rows[0]._id} rows={group.rows} query={query} onWord={onWord} favorites={favorites} save={save} speed={speed} />
   ));
 }
 
@@ -46,7 +46,7 @@ function Toggle({ label, open, onPress, all = false }) {
   );
 }
 
-function Group({ rows, query, favorites, save, speed }) {
+function Group({ rows, query, favorites, save, speed, onWord }) {
   const compact = rows.reduce((n, row) => n + lengthOf(row), 0) >= 6;
   const [changes, setChanges] = useState({});
   // Register nested sections too, so Expand all works even inside closed groups.
@@ -108,6 +108,16 @@ function Group({ rows, query, favorites, save, speed }) {
               {compact && (i > 0 || (block && defs.length > 0)) && meaning && count > 0
                 ? fold(id + (block ? ':block' : ':sense') + i, count + (count === 1 ? ' example' : ' examples'), examples)
                 : examples}
+              {d.synonyms?.length > 0 && fold(id + ':synonyms' + i, 'Synonyms',
+                <View style={s.synonyms}>
+                  {d.synonyms.map(word => (
+                    <Pressable key={word} accessibilityRole="button" onPress={() => onWord(word)}
+                      style={s.synonym}>
+                      <Text style={s.synonymText}>{word}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
             </View>
           </View>
         </View>
@@ -191,6 +201,9 @@ function Examples({ items, source = '' }) {
 }
 
 const s = StyleSheet.create({
+  synonyms: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 4 },
+  synonym: { backgroundColor: '#eff5ff', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
+  synonymText: { color: '#0753bd', fontFamily: serif, fontSize: 15 },
   group: { backgroundColor: 'white', borderRadius: 14, padding: 12, marginBottom: 12 },
   entry: { paddingVertical: 6 },
   child: { marginTop: 10, paddingTop: 6, borderTopWidth: 1, borderColor: '#ddd' },
