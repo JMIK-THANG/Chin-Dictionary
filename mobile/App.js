@@ -281,7 +281,7 @@ function Home() {
                   {
                     translateX: slide.interpolate({
                       inputRange: [0, 1],
-                      outputRange: [-drawerWidth, 0],
+                      outputRange: [drawerWidth, 0],
                     }),
                   },
                 ],

@@ -529,7 +529,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
     </nav>
     <dialog data-panel={panel} ref={dialog} id="dictionary-menu" onClose={()=>setExpanded(false)} aria-label={panel || 'Main menu'} className="drawer"
       onCancel={e=>{e.preventDefault();close()}}
-      onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
+      onClick={e=>{if(e.target===dialog.current && e.clientX<dialog.current.getBoundingClientRect().left)close()}}>
       <header className="bar">
         {panel && <button aria-label="Back" onClick={()=>setPanel('')}><Icon name="Back"/></button>}
         <h2>{panel || 'English ↔ Chin'}</h2>

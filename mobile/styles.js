@@ -9,7 +9,7 @@ export default StyleSheet.create({
   fade: { position: "absolute", bottom: 0, width: "100%", height: 90 },
   menuButton: {
     position: "absolute",
-    left: 12,
+    right: 12,
     padding: 8,
     borderRadius: 10,
     backgroundColor: navy,
@@ -66,7 +66,7 @@ export default StyleSheet.create({
     paddingHorizontal: 6,
     fontSize: 16,
   },
-  overlay: { flex: 1, flexDirection: "row" },
+  overlay: { flex: 1, flexDirection: "row-reverse" },
   drawer: { backgroundColor: "#fbf4ea", paddingHorizontal: 16 },
   village: {
     marginHorizontal: -16,

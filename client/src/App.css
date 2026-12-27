@@ -401,6 +401,10 @@ body:has(.drawer:modal) {overflow:hidden}
 }
 .drawer::backdrop {background:#0007}
 
+@media (max-width:1023px) {
+  .readerNav .drawer {left:auto;right:0}
+}
+
 /* The drawer starts and ends off screen. */
 @media (prefers-reduced-motion: no-preference) {
   .drawer {
@@ -410,10 +414,10 @@ body:has(.drawer:modal) {overflow:hidden}
   .drawer::backdrop {transition:background-color 260ms ease}
 
   @starting-style {
-    .drawer[open] {transform:translateX(-100%)}
+    .drawer[open] {transform:translateX(100%)}
     .drawer[open]::backdrop {background-color:transparent}
   }
-  .drawer.closing {transform:translateX(-100%)}
+  .drawer.closing {transform:translateX(100%)}
   .drawer.closing::backdrop {background-color:transparent}
 
   .drawer .prefs {animation:settings-in 250ms ease-out}
@@ -561,7 +565,7 @@ main.reader {
 .readingPane .star[aria-pressed=true] {color:var(--accent)}
 @media(max-width:720px) {
   main.reader {padding:0 12px 32px}
-  .readerNav {position:absolute;inset:0 12px auto;min-height:54px}
+  .readerNav {position:absolute;inset:0 12px auto auto;width:44px;min-height:54px}
   .readerNav > button:first-child {width:44px;justify-content:center}
   .reader > h1 {font-size:clamp(20px,6vw,30px);padding:54px 0 18px}
   .reader .field {padding:4px 4px 4px 10px;gap:4px;min-height:52px}
@@ -764,7 +768,7 @@ main.reader {
   padding-bottom:var(--scene-height);
 }
 @media (min-width:721px) and (max-width:1023px) {
-  .readerNav {position:absolute;top:18px;left:18px;min-height:0;padding:0}
+  .readerNav {position:absolute;top:18px;right:18px;min-height:0;padding:0}
   .reader > h1 {padding:80px 0 72px}
 }
 @media (min-width:1024px) {
