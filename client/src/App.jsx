@@ -45,14 +45,19 @@ function ExampleGroup({fold,count,children}){
   </details>
 }
 
-function Synonyms({word,sense,onWord}){
-  const words=senseSynonyms[word+':'+sense.sourceKey] || sense.synonyms
-  if(!onWord || !words?.length)return null
+function Synonyms({row,onWord}){
+  const groups=row.definition.map((sense,i)=>({
+    number:i+1,
+    words:senseSynonyms[row.english+':'+sense.sourceKey] || sense.synonyms
+  })).filter(group=>group.words?.length)
+  if(!groups.length && row.synonyms?.length)groups.push({number:0,words:row.synonyms})
+  if(!onWord || !groups.length)return null
   return <details className="foldExamples senseSynonyms">
     <summary>Synonyms</summary>
-    <div>{words.map(text=>
-      <button type="button" key={text} onClick={()=>onWord(text)}>{text}</button>
-    )}</div>
+    {groups.map(({number,words})=><div key={number}>
+      {groups.length>1 && <span className="num">{number}</span>}
+      {words.map(text=><button type="button" key={text} onClick={()=>onWord(text)}>{text}</button>)}
+    </div>)}
   </details>
 }
 
@@ -264,7 +269,6 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
 
   const leadingUsage=header.match(/^\([^)]+\)/)?.[0]
   const label=header.match(/(?:^|\s)\w+\s+(\[[^\]]+\])\s+1\s/)?.[1]
-  const synonyms=Array.isArray(row.synonyms)?row.synonyms.filter(x=>typeof x==='string' && x.trim()):[]
 
   const phonetic=row.noPhonetic
     ?null
@@ -311,7 +315,6 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
             <ExampleGroup fold={compact && i>0 && !!(d.falamMeaning || d.englishMeaning)} count={d.examples?.length}>
               <Example items={d.examples} source={d.sourceText}/>
             </ExampleGroup>
-            <Synonyms word={row.english} sense={d} onWord={onWord}/>
           </div>
         </div>
         </React.Fragment>
@@ -409,7 +412,7 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
           <Example items={row.entryExamples}/>
         </>
       )}
-      {synonyms.length>0 && <div className="synonyms"><b>Synonyms</b> {synonyms.join(', ')}</div>}
+      <Synonyms row={row} onWord={onWord}/>
       {compact && (row.related?.length || row.compounds?.length) ?
         <details className="foldGroup" open={matchesChild(row,query)}><summary>Derived words &amp; compounds</summary>{children}</details>
         : children}

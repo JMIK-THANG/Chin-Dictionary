@@ -108,22 +108,15 @@ function Group({ rows, query, favorites, save, speed, onWord }) {
               {compact && (i > 0 || (block && defs.length > 0)) && meaning && count > 0
                 ? fold(id + (block ? ':block' : ':sense') + i, count + (count === 1 ? ' example' : ' examples'), examples)
                 : examples}
-              {d.synonyms?.length > 0 && fold(id + ':synonyms' + i, 'Synonyms',
-                <View style={s.synonyms}>
-                  {d.synonyms.map(word => (
-                    <Pressable key={word} accessibilityRole="button" onPress={() => onWord(word)}
-                      style={s.synonym}>
-                      <Text style={s.synonymText}>{word}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
             </View>
           </View>
         </View>
       );
     }
 
+    const groups = defs.map((d, i) => ({ number: i + 1, words: d.synonyms }))
+      .filter(group => group.words?.length);
+    if (!groups.length && row.synonyms?.length) groups.push({ number: 0, words: row.synonyms });
     const senses = defs.map((d, i) => sense(d, i));
     return (
       <View key={id} style={nested ? s.child : s.entry}>
@@ -139,8 +132,19 @@ function Group({ rows, query, favorites, save, speed, onWord }) {
         {defs.length > 0 && refs.length > 0 && <Text style={s.body}>See also {refs.join('\n')}</Text>}
         {defs.length > 0 && row.phrases?.length > 0 && fold(id + ':idioms', 'Idioms & phrasal verbs',
           row.phrases.map((p, i) => <Text key={i} style={s.body}>{p.text}</Text>), !compact && !!query && id === '0')}
-        {Array.isArray(row.synonyms) && row.synonyms.length > 0 &&
-          <Text style={s.body}>Synonyms {row.synonyms.join(', ')}</Text>}
+        {groups.length > 0 && fold(id + ':synonyms', 'Synonyms',
+          groups.map(({ number, words }) => (
+            <View key={number} style={s.synonyms}>
+              {groups.length > 1 && <Text style={s.number}>{number}</Text>}
+              {words.map(word => (
+                <Pressable key={word} accessibilityRole="button" onPress={() => onWord(word)}
+                  style={s.synonym}>
+                  <Text style={s.synonymText}>{word}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ))
+        )}
         {compact && related.length > 0
           ? fold(id + ':children', 'Derived words & compounds', related, !!matchesChild(row, query))
           : related}
