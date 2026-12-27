@@ -19,7 +19,12 @@ const writeTerm = db.prepare('INSERT INTO terms VALUES(?,?,?,?)');
 const ids = new Map();
 function entry(row) {
   const { english, phonetic, definition = [], related } = row;
-  return { english, phonetic, definition, related: related?.map(entry) };
+  return {
+    english, phonetic, definition, related: related?.map(entry),
+    text: row.text, noPhonetic: row.noPhonetic, pdfBlocks: row.pdfBlocks,
+    phrases: row.phrases, entryExamples: row.entryExamples,
+    references: row.references, synonyms: row.synonyms,
+  };
 }
 for (const [position, item] of index.entries()) {
   const { row, keys, falam, qualified, meanings, all } = item;

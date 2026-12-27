@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  Alert,
   Animated,
   Easing,
   Image,
   Keyboard,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -20,6 +18,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { LinearGradient } from 'expo-linear-gradient';
 import Storage from '@react-native-async-storage/async-storage';
 import Icon from './Icon';
+import Results from './Results';
 import Entry from './Entry';
 import { dailyWord, lookup } from './dictionary';
 import styles from './styles';
@@ -129,12 +128,6 @@ function Home() {
     Storage.setItem('favorites', JSON.stringify(list));
   }
 
-  function fullEntry(text) {
-    Linking.openURL(
-      'https://chin-dictionary-client.onrender.com/?q=' + encodeURIComponent(text),
-    ).catch(() => Alert.alert('Unable to open the website'));
-  }
-
   const entryProps = { favorites, save, speed };
   const daily = data?.items?.find((row) =>
     row.definition.some((item) => item.falamMeaning && item.examples?.[0]?.english),
@@ -168,7 +161,7 @@ function Home() {
           <Pressable
             accessibilityLabel="Dictionary home"
             onPress={() => search('')}
-            style={[styles.brand, { top: insets.top + (tall ? 50 : 18) }]}
+            style={[styles.brand, { top: insets.top + (tall ? 62 : 18) }]}
           >
             {tall && <Icon name="Book" size={44} />}
             <Text
@@ -177,7 +170,7 @@ function Home() {
                 { fontSize: tall ? Math.min(width * 0.072, 34) : 19 },
               ]}
             >
-              {home ? 'English ↔ Chin' : 'English ↔ Falam'}
+              {tall ? 'English ↔ Chin' : 'English ↔ Falam'}
             </Text>
             {tall && <Text style={styles.subtitle}>Dictionary</Text>}
           </Pressable>
@@ -185,7 +178,7 @@ function Home() {
         <View style={styles.bar}>
           <TextInput
             style={styles.input}
-            placeholder={home ? 'Search English or Chin' : 'Search English or Falam'}
+            placeholder={tall ? 'Search English or Chin' : 'Search English or Falam'}
             placeholderTextColor="#727780"
             autoCorrect={false}
             autoCapitalize="none"
@@ -241,9 +234,7 @@ function Home() {
           ) : (
             <>
               {!data.items.length && <Text>No results found.</Text>}
-              {data.items.map((row) => (
-                <Entry key={row._id} row={row} openWord={fullEntry} {...entryProps} />
-              ))}
+              <Results rows={data.items} query={word.trim()} {...entryProps} />
               <View style={styles.label}>
                 {page > 1 && (
                   <Pressable onPress={() => setPage(page - 1)}>

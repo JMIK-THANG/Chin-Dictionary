@@ -1,6 +1,8 @@
 import Svg, { Path } from 'react-native-svg';
 
 const paths = {
+  Down: 'M5 9l7 7 7-7',
+  Up: 'M5 15l7-7 7 7',
   Menu: 'M3 5h18M3 12h18M3 19h18',
   Search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6',
   Close: 'M5 5l14 14M5 19L19 5',

@@ -811,6 +811,13 @@ export function App(){
     set({...state,page:1,...patch})
   }
 
+  const landing=!savedView && (idle || suggest)
+  const language=landing?'Chin':'Falam'
+  const searchLabel=savedView?'Search favorites':'Search English or '+language
+  useEffect(()=>{
+    document.title='English ↔ '+language+' · A–Z'
+  },[language])
+
   const turn=page=>{
     change({page})
     window.scrollTo(0,0)
@@ -818,8 +825,8 @@ export function App(){
 
   return (
     <main className="reader" ref={reader} onPointerDown={e=>e.currentTarget.removeAttribute('data-keyboard')}
-      data-landing={!savedView && (idle || suggest)} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
-      <h1><a aria-label={savedView?"Favorites":"English ↔ Falam Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
+      data-landing={landing} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
+      <h1><a aria-label={savedView?"Favorites":"English ↔ "+language+" Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
         e.preventDefault()
         setSavedView(false)
         change({q:'',letter:'',browse:false})
@@ -828,7 +835,7 @@ export function App(){
           <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
           <path d="M9 11H3V46H34Q40 52 46 46H77V11H71"/>
         </svg>
-        <span className="languages">English ↔ Falam</span>{' '}
+        <span className="languages">English ↔ {language}</span>{' '}
         <span className="dictionaryTitle">{[...'Dictionary'].map((letter,i)=><span key={i}>{letter}</span>)}</span>
       </>}</a></h1>
       <div className="readerBody">
@@ -856,8 +863,8 @@ export function App(){
 
           <input
             autoComplete="off" enterKeyHint="search"
-            id="query" aria-label={savedView?'Search favorites':'Search English or Falam'}
-            placeholder={savedView?'Search favorites':'Search English or Falam'}
+            id="query" aria-label={searchLabel}
+            placeholder={searchLabel}
             value={savedView?filter:state.q}
             maxLength={150}
             onKeyDown={e=>{

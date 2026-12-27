@@ -4,13 +4,15 @@ import Icon from './Icon';
 
 export const serif = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 
-export default function Entry({ row, daily = false, openWord, favorites, save, speed }) {
+export function title(word) {
+  if (['MI5', 'MI6', 'QE2'].includes(word)) return word;
+  return word.replace(/([1-5])$/, digit => '⁰¹²³⁴⁵'[Number(digit)]);
+}
+
+export function Heading({ row, daily = false, nested = false, compound = false,
+  openWord = (text) => {}, partOfSpeech = '', favorites, save, speed }) {
   const word = row.english.replace(/\d+$/, '');
   const saved = favorites.includes(row.english);
-  const first = row.definition.find(
-    (item) => item.falamMeaning && item.examples?.[0]?.english,
-  );
-  const meanings = daily ? [first || row.definition[0]].filter(Boolean) : row.definition;
 
   async function listen() {
     await Speech.stop();
@@ -22,10 +24,9 @@ export default function Entry({ row, daily = false, openWord, favorites, save, s
   }
 
   return (
-    <View style={styles.entry}>
       <View style={styles.row}>
         <Pressable onPress={() => openWord(word)} disabled={!daily}>
-          <Text style={styles.word}>{word}</Text>
+          <Text style={[styles.word, !daily && { fontSize: nested ? 19 : 22 }]}>{compound ? '\u25a1 ' : ''}{daily ? word : title(row.english)}</Text>
         </Pressable>
         <Pressable
           onPress={listen}
@@ -35,20 +36,31 @@ export default function Entry({ row, daily = false, openWord, favorites, save, s
         >
           <Icon name="Listen" color="#0757dc" size={19} />
         </Pressable>
-        {row.phonetic && <Text style={styles.pron}>/{row.phonetic}/</Text>}
-        {daily && <Text style={styles.type}>{first?.partOfSpeech}</Text>}
-        <Pressable
+        {daily && !!row.phonetic && <Text style={styles.pron}>/{row.phonetic}/</Text>}
+        {daily && <Text style={styles.type}>{partOfSpeech}</Text>}
+        {!nested && <Pressable
           accessibilityLabel={saved ? 'Remove from favorites' : 'Add to favorites'}
           style={styles.star}
           hitSlop={10}
           onPress={() => save(row.english)}
         >
           <Icon name="Favorites" color={saved ? '#0757dc' : '#171717'} filled={saved} />
-        </Pressable>
+        </Pressable>}
       </View>
+  );
+}
+
+export default function Entry({ row, daily, favorites, save, speed, openWord = undefined }) {
+  const first = row.definition.find(
+    (item) => item.falamMeaning && item.examples?.[0]?.english,
+  );
+  const meanings = daily ? [first || row.definition[0]].filter(Boolean) : row.definition;
+
+  return (
+    <View style={styles.entry}>
+      <Heading row={row} daily partOfSpeech={first?.partOfSpeech} favorites={favorites} save={save} speed={speed} openWord={openWord} />
       {meanings.map((item, index) => (
         <View key={index}>
-          {!daily && <Text style={styles.type}>{item.partOfSpeech}</Text>}
           <Text style={styles.meaning}>{item.falamMeaning}</Text>
           {item.examples?.slice(0, daily ? 1 : undefined).map((example, i) => (
             <Text key={i} style={styles.example}>
@@ -57,14 +69,6 @@ export default function Entry({ row, daily = false, openWord, favorites, save, s
           ))}
         </View>
       ))}
-      {!daily && [...(row.related || []), ...(row.compounds || [])].map((child, i) => (
-        <Entry key={i} row={child} openWord={openWord} favorites={favorites} save={save} speed={speed} />
-      ))}
-      {!daily && row._id && (
-        <Pressable onPress={() => openWord(row.english)}>
-          <Text style={styles.more}>Full entry on the website ↗</Text>
-        </Pressable>
-      )}
     </View>
   );
 }
@@ -89,5 +93,4 @@ const styles = StyleSheet.create({
     marginTop: 9,
     color: '#222',
   },
-  more: { color: '#0757dc', paddingVertical: 10 },
 });

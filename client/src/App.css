@@ -745,6 +745,7 @@ main.reader {
 }
 .shortResult:not(:last-child) .entry {border-bottom:1px solid var(--rule)}
 .homeTitle {color:inherit;text-decoration:none}
+.reader[data-landing=true] > h1 {translate:0 12px}
 .desktopLinks {display:none}
 @media (min-width:721px) {
   .homeTitle {display:flex;align-items:center;justify-content:center;gap:.23em}
