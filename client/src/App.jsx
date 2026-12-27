@@ -532,7 +532,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
       onClick={e=>{if(e.target===dialog.current && e.clientX>dialog.current.getBoundingClientRect().right)close()}}>
       <header className="bar">
         {panel && <button aria-label="Back" onClick={()=>setPanel('')}><Icon name="Back"/></button>}
-        <h2>{panel || 'English ↔ Falam'}</h2>
+        <h2>{panel || 'English ↔ Chin'}</h2>
         <button aria-label="Close menu" onClick={close}><Icon name="Close"/></button>
       </header>
       {!panel && <nav>
@@ -694,22 +694,6 @@ export function App(){
 
   const [state,set]=useState(initial)
 
-  // Alternate the search hint every three seconds.
-  const [searchDirection, setSearchDirection] = useState("English → Chin")
-  const [searchFocused, setSearchFocused] = useState(false)
-
-  useEffect(() => {
-    if (searchFocused || state.q) return
-    const timer = setInterval(() => {
-      setSearchDirection(previous => {
-        if (previous === "English → Chin") return "Chin → English"
-        return "English → Chin"
-      })
-    }, 3000)
-    return () => clearInterval(timer)
-  }, [searchFocused, state.q])
-
-
   const [savedView,setSavedView]=useState(false)
   const [favorites,setFavorites]=useState(loadFavorites)
   const [filter,setFilter]=useState('')
@@ -828,11 +812,7 @@ export function App(){
   }
 
   const landing=!savedView && (idle || suggest)
-  const language=landing?'Chin':'Falam'
-  const searchLabel=savedView?'Search favorites':'Search English or '+language
-  useEffect(()=>{
-    document.title='English ↔ '+language+' · A–Z'
-  },[language])
+  const searchLabel=savedView?'Search favorites':'Search English or Chin'
 
   const turn=page=>{
     change({page})
@@ -842,7 +822,7 @@ export function App(){
   return (
     <main className="reader" ref={reader} onPointerDown={e=>e.currentTarget.removeAttribute('data-keyboard')}
       data-landing={landing} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
-      <h1><a aria-label={savedView?"Favorites":"English ↔ "+language+" Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
+      <h1><a aria-label={savedView?"Favorites":"English ↔ Chin Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
         e.preventDefault()
         setSavedView(false)
         change({q:'',letter:'',browse:false})
@@ -851,7 +831,7 @@ export function App(){
           <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
           <path d="M9 11H3V46H34Q40 52 46 46H77V11H71"/>
         </svg>
-        <span className="languages">English ↔ {language}</span>{' '}
+        <span className="languages">English ↔ Chin</span>{' '}
         <span className="dictionaryTitle">{[...'Dictionary'].map((letter,i)=><span key={i}>{letter}</span>)}</span>
       </>}</a></h1>
       <div className="readerBody">
@@ -880,10 +860,7 @@ export function App(){
           <input
             autoComplete="off" enterKeyHint="search"
             id="query" aria-label={searchLabel}
-            placeholder={savedView || searchFocused ? searchLabel : searchDirection}
-            className={!savedView && !searchFocused && !state.q ? "animatedSearch" : ""}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
+            placeholder={searchLabel}
             value={savedView?filter:state.q}
             maxLength={150}
             onKeyDown={e=>{

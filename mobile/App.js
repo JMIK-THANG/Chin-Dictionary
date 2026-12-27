@@ -170,7 +170,7 @@ function Home() {
                 { fontSize: tall ? Math.min(width * 0.072, 34) : 19 },
               ]}
             >
-              {tall ? 'English ↔ Chin' : 'English ↔ Falam'}
+              English ↔ Chin
             </Text>
             {tall && <Text style={styles.subtitle}>Dictionary</Text>}
           </Pressable>
@@ -178,7 +178,7 @@ function Home() {
         <View style={[styles.bar, tall && { marginTop: -52 }]}>
           <TextInput
             style={styles.input}
-            placeholder={tall ? 'Search English or Chin' : 'Search English or Falam'}
+            placeholder="Search English or Chin"
             placeholderTextColor="#727780"
             autoCorrect={false}
             autoCapitalize="none"
@@ -301,7 +301,7 @@ function Home() {
               <Text
                 style={[styles.menuTitle, menu !== 'Menu' && { textAlign: 'center' }]}
               >
-                {menu === 'Menu' ? 'English ↔ Falam' : menu}
+                {menu === 'Menu' ? 'English ↔ Chin' : menu}
               </Text>
               <Pressable
                 accessibilityLabel="Close menu"

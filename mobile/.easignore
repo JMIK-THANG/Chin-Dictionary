@@ -1,0 +1,22 @@
+# Build from mobile. Allow only app code, configuration and runtime assets.
+/*
+!/mobile/
+/mobile/*
+!/mobile/*.js
+!/mobile/package*.json
+!/mobile/app.json
+!/mobile/eas.json
+!/mobile/assets/
+/mobile/assets/*
+!/mobile/assets/*.png
+!/mobile/assets/*.webp
+!/mobile/assets/dictionary.db
+!/*.js
+!/package*.json
+!/app.json
+!/eas.json
+!/assets/
+/assets/*
+!/assets/*.png
+!/assets/*.webp
+!/assets/dictionary.db

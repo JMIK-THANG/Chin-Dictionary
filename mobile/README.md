@@ -1,24 +1,34 @@
-# English and Falam Dictionary
+# English ↔ Chin Dictionary
 
-## Try it on your phone
+Search English or Falam. Tap the star to save a word and the title to return home.
 
-Open the mobile folder in VS Code. Run npm start with Node 24.
-Keep your computer and phone on the same Wi-Fi.
-Scan the QR code with your iPhone Camera and open Expo Go.
+## Local setup
 
-## Read the code in this order
+Use Node 24. Run npm ci in mobile and in dictionary-backend.
+From mobile, run node buildDictionary.cjs with the authorized A–Z source on your computer.
+The generated assets/dictionary.db stays out of Git. Increase the database version in
+dictionary.js after changing the data so existing installations import the new copy.
+Run npm start and open the project in Expo Go on the same Wi-Fi.
 
-1. App.js shows the home page, search box and menu.
-2. styles.js sets the colors, sizes and spacing.
-3. Icon.js draws the small pictures on the buttons.
-4. dictionary.js asks the website for words.
-5. Entry.js shows meanings and examples and reads the English word aloud.
-6. wordOfTheDay.js lists the words for each month.
+App.js controls the screens. Results.js displays meanings and examples.
+dictionary.js opens the local SQLite file. offlineSearch.js finds matches.
+wordOfTheDay.js holds the daily word list.
 
-Type a word and tap a suggestion or press Search.
-Tap the star to save a word on your phone.
-Tap the title to go home.
+## Before publishing
 
-Search and Word of the Day need internet.
-The full entry link opens the website for more details.
-The mobile word list is a copy of the website list.
+Run node checkOffline.cjs. Check the Expo build archive contains mobile/assets/dictionary.db
+and excludes the original sources, credentials and other projects. Confirm the package ID
+before registering it. Run preview builds on real phones. Turn off Wi-Fi and mobile data,
+close the installed app and reopen it. Check suggestions, meanings, favorites and audio.
+Expo Go still needs a connection to the development server.
+
+## Store listing draft
+
+English ↔ Chin Dictionary
+
+Look up English words and Falam translations offline. Read examples, listen to English
+pronunciation, save favorites and discover a word each day.
+
+Before submitting, provide device screenshots, a support contact and a public privacy
+policy. Review device storage of history, favorites and settings and how the phone handles
+speech. Complete the store privacy forms and check attribution against the distribution license.
