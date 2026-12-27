@@ -161,7 +161,7 @@ function Home() {
           <Pressable
             accessibilityLabel="Dictionary home"
             onPress={() => search('')}
-            style={[styles.brand, { top: insets.top + (tall ? 62 : 18) }]}
+            style={[styles.brand, { top: insets.top + (tall ? 70 : 18) }]}
           >
             {tall && <Icon name="Book" size={44} />}
             <Text
@@ -175,7 +175,7 @@ function Home() {
             {tall && <Text style={styles.subtitle}>Dictionary</Text>}
           </Pressable>
         </View>
-        <View style={styles.bar}>
+        <View style={[styles.bar, tall && { marginTop: -52 }]}>
           <TextInput
             style={styles.input}
             placeholder={tall ? 'Search English or Chin' : 'Search English or Falam'}

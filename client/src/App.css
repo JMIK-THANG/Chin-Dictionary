@@ -689,7 +689,7 @@ main.reader {
   .reader .submitWord span {display:none}
   .reader .submitWord svg {display:block}
   .reader .field > svg {display:none}
-  .reader[data-landing=true] .search {max-width:510px;width:96%}
+  .reader[data-landing=true] .search {max-width:510px;width:96%;margin-top:8px}
 }
 
 @media (min-width:721px) {
@@ -746,6 +746,9 @@ main.reader {
 .shortResult:not(:last-child) .entry {border-bottom:1px solid var(--rule)}
 .homeTitle {color:inherit;text-decoration:none}
 .reader[data-landing=true] > h1 {translate:0 12px}
+@media (max-width:720px) {
+  .reader[data-landing=true] > h1 {translate:0 20px}
+}
 .desktopLinks {display:none}
 @media (min-width:721px) {
   .homeTitle {display:flex;align-items:center;justify-content:center;gap:.23em}
@@ -767,6 +770,16 @@ main.reader {
 @media (min-width:1024px) {
   .reader::before {height:clamp(352px,28vw,440px)}
   .reader > h1 {height:274px;padding:12px 0 0;align-items:center}
+  .reader[data-landing=true] > h1 {
+    height:clamp(274px,calc(50vh - 19px),600px);
+    padding-top:clamp(52px,9vh,90px);
+    translate:none;
+  }
+  .reader[data-landing=true]::before {
+    height:clamp(383px,calc(50vh + 90px),709px);
+    background-position:center 53%;
+  }
+  .reader[data-landing=true] .daily {margin-top:clamp(48px,calc(15vh - 54px),96px)}
   .homeTitle:has(.languages) {
     display:grid;grid-template-columns:1fr max-content 1fr;gap:8px .23em;
   }
