@@ -694,6 +694,22 @@ export function App(){
 
   const [state,set]=useState(initial)
 
+  // Alternate the search hint every three seconds.
+  const [searchDirection, setSearchDirection] = useState("English → Chin")
+  const [searchFocused, setSearchFocused] = useState(false)
+
+  useEffect(() => {
+    if (searchFocused || state.q) return
+    const timer = setInterval(() => {
+      setSearchDirection(previous => {
+        if (previous === "English → Chin") return "Chin → English"
+        return "English → Chin"
+      })
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [searchFocused, state.q])
+
+
   const [savedView,setSavedView]=useState(false)
   const [favorites,setFavorites]=useState(loadFavorites)
   const [filter,setFilter]=useState('')
@@ -864,7 +880,10 @@ export function App(){
           <input
             autoComplete="off" enterKeyHint="search"
             id="query" aria-label={searchLabel}
-            placeholder={searchLabel}
+            placeholder={savedView || searchFocused ? searchLabel : searchDirection}
+            className={!savedView && !searchFocused && !state.q ? "animatedSearch" : ""}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             value={savedView?filter:state.q}
             maxLength={150}
             onKeyDown={e=>{
