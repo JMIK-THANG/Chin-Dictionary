@@ -65,7 +65,7 @@ function families(data) {
   return {groups, compounds, nested};
 }
 
-function makeSearch(data) {
+function buildIndex(data) {
   // The verified italic example on p. 1419 continues past the extracted comma.
   data = data.flatMap(projectRow).map(row => {
     const d = row.definition?.[0];
@@ -135,6 +135,11 @@ function makeSearch(data) {
       heads.get(key).push(row);
     }
   }
+  return { data, index, groups, compounds, nested, heads };
+}
+
+function makeSearch(rows) {
+  const { data, index, groups, compounds, nested, heads } = buildIndex(rows);
   // Locate the prefix in sorted lookup keys without scanning definitions.
   const sortedHeads = [...heads.keys()].sort();
   function complete(q, preferred = []) {
@@ -322,4 +327,4 @@ async function searchDictionary(req, res) {
   }
 }
 
-module.exports = { getSearch, searchDictionary, makeSearch, normalize };
+module.exports = { getSearch, searchDictionary, makeSearch, normalize, buildIndex };
