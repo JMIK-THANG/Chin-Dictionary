@@ -1,5 +1,7 @@
+import privacy from './privacy';
+import Launch from './Launch';
 import wordnetLicense from './wordnetLicense';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -110,6 +112,17 @@ function Home() {
   }
 
   const pageScroll = useRef(null);
+
+  const returnHome = useCallback(() => {
+    Keyboard.dismiss();
+    setMenu('');
+    setWord('');
+    setLetter('');
+    setTyping(false);
+    setPage(1);
+    setDate(new Date());
+    pageScroll.current?.scrollTo({ y: 0, animated: false });
+  }, []);
 
   function search(text, initial = '') {
     pageScroll.current?.scrollTo({ y: 0, animated: false });
@@ -352,6 +365,9 @@ function Home() {
                   ))}
                 </View>
               )}
+              {menu === 'Privacy' && (
+                <Text selectable style={{ color: '#141414', fontSize: 16, lineHeight: 24 }}>{privacy}</Text>
+              )}
               {menu === 'Settings' && (
                 <>
                   <Text>Voice speed</Text>
@@ -368,6 +384,9 @@ function Home() {
                       </Text>
                     </Pressable>
                   ))}
+                  <Pressable accessibilityRole="button" onPress={() => setMenu('Privacy')}>
+                    <Text style={styles.link}>Privacy Policy</Text>
+                  </Pressable>
                   <Pressable onPress={() => Alert.alert('WordNet license', wordnetLicense)}>
                     <Text style={styles.link}>WordNet license</Text>
                   </Pressable>
@@ -404,6 +423,7 @@ function Home() {
           <Pressable style={{ flex: 1 }} onPress={closeMenu} />
         </View>
       </Modal>
+      <Launch onReturn={returnHome} />
     </View>
   );
 }
