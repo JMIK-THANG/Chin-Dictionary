@@ -27,18 +27,30 @@ async function check() {
   const { normalize } = require('../dictionary-backend/search');
   const heads = new Set(db.prepare('SELECT key FROM heads').all().map(h => h.key));
   const covered = new Set();
+  const related = new Set();
   function checkWords(row) {
     const word = row.english.replace(/\d+$/, '').toLowerCase();
     let words = row.definition.flatMap(d => d.synonyms || []);
     if (!words.length) words = row.synonyms || [];
     if (words.length) covered.add(word);
-    for (const target of words) assert.ok(heads.has(normalize(target)), word + ' -> ' + target);
+    const links = row.definition.flatMap(d => d.relatedWords || []);
+    if (links.length) related.add(word);
+    for (const target of [...words, ...links]) assert.ok(heads.has(normalize(target)), word + ' -> ' + target);
     for (const child of [...(row.related || []), ...(row.compounds || [])]) checkWords(child);
   }
   for (const card of db.prepare('SELECT body FROM cards').iterate()) checkWords(JSON.parse(card.body));
   for (const letter of 'abcdefghijklmnopqrstuvwxyz') assert.ok([...covered].some(w => w.startsWith(letter)), letter);
   const food = (await search(local, 'food')).items[0];
   assert.ok(food.definition.some(d => d.synonyms?.includes('nourishment')));
+  const cup = (await search(local, 'cup')).items[0];
+  assert.equal(cup.english, 'cup1');
+  assert.deepEqual(cup.definition[0].relatedWords, ['mug', 'teacup', 'glass', 'goblet']);
+  assert.deepEqual(cup.definition[1].synonyms, ['trophy']);
+  assert.ok(!cup.definition[0].synonyms);
+  for (const target of [...cup.definition[0].relatedWords, 'trophy']) {
+    assert.ok((await search(local, target)).items.length, target);
+  }
+  console.log(related.size, 'distinct words with related words');
   console.log(covered.size, 'distinct words with synonyms');
   db.close();
   console.log('Local database, searches, suggestions and all 26 letters passed.');

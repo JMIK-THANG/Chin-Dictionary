@@ -18,6 +18,15 @@ function keyOf(text) {
   return text.toLowerCase().normalize('NFD').replace(/[\p{M}\s'’‐‑–—-]/gu, '').replace(/\d+$/, '');
 }
 
+function matchesSearch(english, query) {
+  const clean = text => text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/’/g, "'");
+  const typed = clean(query || '');
+  if (!typed) return false;
+  if (typed === clean(english)) return true;
+  if (['MI5', 'MI6', 'QE2'].includes(english)) return false;
+  return typed === clean(english.replace(/[1-5]$/, ''));
+}
+
 function matchesChild(row, query) {
   return query && children(row).some(child =>
     keyOf(child.english) === keyOf(query) || matchesChild(child, query));
@@ -114,9 +123,27 @@ function Group({ rows, query, favorites, save, speed, onWord }) {
       );
     }
 
-    const groups = defs.map((d, i) => ({ number: i + 1, words: d.synonyms }))
-      .filter(group => group.words?.length);
-    if (!groups.length && row.synonyms?.length) groups.push({ number: 0, words: row.synonyms });
+    function wordLinks(field, label) {
+      const groups = defs.map((d, i) => ({ number: i + 1, words: d[field] }))
+        .filter(group => group.words?.length);
+      if (field === 'synonyms' && !groups.length && row.synonyms?.length) {
+        groups.push({ number: 0, words: row.synonyms });
+      }
+      if (!groups.length) return null;
+      return fold(id + ':' + field, label,
+        groups.map(({ number, words }) => (
+          <View key={number} style={s.synonyms}>
+            {number > 0 && defs.length > 1 && <Text style={s.number}>{number}</Text>}
+            {words.map(word => (
+              <Pressable key={word} accessibilityRole="button" onPress={() => onWord(word)}
+                style={s.synonym}>
+                <Text style={s.synonymText}>{word}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ))
+      );
+    }
     const senses = defs.map((d, i) => sense(d, i));
     return (
       <View key={id} style={nested ? s.child : s.entry}>
@@ -132,19 +159,8 @@ function Group({ rows, query, favorites, save, speed, onWord }) {
         {defs.length > 0 && refs.length > 0 && <Text style={s.body}>See also {refs.join('\n')}</Text>}
         {defs.length > 0 && row.phrases?.length > 0 && fold(id + ':idioms', 'Idioms & phrasal verbs',
           row.phrases.map((p, i) => <Text key={i} style={s.body}>{p.text}</Text>), !compact && !!query && id === '0')}
-        {groups.length > 0 && fold(id + ':synonyms', 'Synonyms',
-          groups.map(({ number, words }) => (
-            <View key={number} style={s.synonyms}>
-              {groups.length > 1 && <Text style={s.number}>{number}</Text>}
-              {words.map(word => (
-                <Pressable key={word} accessibilityRole="button" onPress={() => onWord(word)}
-                  style={s.synonym}>
-                  <Text style={s.synonymText}>{word}</Text>
-                </Pressable>
-              ))}
-            </View>
-          ))
-        )}
+        {matchesSearch(row.english, query) && wordLinks('synonyms', 'Synonyms')}
+        {wordLinks('relatedWords', 'Related words')}
         {compact && related.length > 0
           ? fold(id + ':children', 'Derived words & compounds', related, !!matchesChild(row, query))
           : related}

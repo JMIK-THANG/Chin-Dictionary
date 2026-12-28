@@ -1,5 +1,5 @@
 const { lookupKey } = require('../client/src/data/lookupKey.mjs');
-const { entries } = require('../client/src/data/wordnet.json');
+const { entries, synonyms: automatic, related: relatedWords } = require('../client/src/data/wordnet.json');
 // Run with Node 24 from mobile after updating the private A-Z data.
 const { DatabaseSync } = require('node:sqlite');
 const { buildIndex } = require('../dictionary-backend/search');
@@ -25,7 +25,9 @@ function entry(row) {
   return {
     english, phonetic,
     definition: definition.map(d => ({
-      ...d, synonyms: synonyms[english + ':' + d.sourceKey] || d.synonyms,
+      ...d,
+      synonyms: synonyms[english + ':' + d.sourceKey] || d.synonyms || automatic[english + ':' + d.sourceKey],
+      relatedWords: relatedWords[english + ':' + d.sourceKey],
     })),
     related: related?.map(entry),
     text: row.text, noPhonetic: row.noPhonetic, pdfBlocks: row.pdfBlocks,

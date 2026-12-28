@@ -47,18 +47,29 @@ function ExampleGroup({fold,count,children}){
   </details>
 }
 
-function Synonyms({row,onWord}){
+function matchesSearch(english, query) {
+  const clean = text => text.trim().toLowerCase().replace(/\s+/g, ' ').replace(/’/g, "'");
+  const typed = clean(query || '');
+  if (!typed) return false;
+  if (typed === clean(english)) return true;
+  if (['MI5', 'MI6', 'QE2'].includes(english)) return false;
+  return typed === clean(english.replace(/[1-5]$/, ''));
+}
+
+function WordLinks({row,onWord,query,related=false}){
+  if(!related && !matchesSearch(row.english,query))return null
   const groups=row.definition.map((sense,i)=>({
     number:i+1,
-    words:senseSynonyms[row.english+':'+sense.sourceKey] || sense.synonyms
+    words:related ? wordnet.related[row.english+':'+sense.sourceKey]
+      : senseSynonyms[row.english+':'+sense.sourceKey] || sense.synonyms || wordnet.synonyms[row.english+':'+sense.sourceKey]
   })).filter(group=>group.words?.length)
   const words=row.synonyms?.length ? row.synonyms : wordnet.entries[lookupKey(row)]
-  if(!groups.length && words?.length)groups.push({number:0,words})
+  if(!related && !groups.length && words?.length)groups.push({number:0,words})
   if(!onWord || !groups.length)return null
   return <details className="foldExamples senseSynonyms">
-    <summary>Synonyms</summary>
+    <summary>{related?'Related words':'Synonyms'}</summary>
     {groups.map(({number,words})=><div key={number}>
-      {groups.length>1 && <span className="num">{number}</span>}
+      {number>0 && row.definition.length>1 && <span className="num">{number}</span>}
       {words.map(text=><button type="button" key={text} onClick={()=>onWord(text)}>{text}</button>)}
     </div>)}
   </details>
@@ -415,7 +426,8 @@ export function Entry({row,open,favorite,onFavorite,rate=0.65,collapsible=false,
           <Example items={row.entryExamples}/>
         </>
       )}
-      <Synonyms row={row} onWord={onWord}/>
+      <WordLinks row={row} onWord={onWord} query={query}/>
+      <WordLinks row={row} onWord={onWord} related/>
       {compact && (row.related?.length || row.compounds?.length) ?
         <details className="foldGroup" open={matchesChild(row,query)}><summary>Derived words &amp; compounds</summary>{children}</details>
         : children}
