@@ -1,5 +1,7 @@
+import wordnetLicense from './wordnetLicense';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Easing,
   Image,
@@ -366,6 +368,9 @@ function Home() {
                       </Text>
                     </Pressable>
                   ))}
+                  <Pressable onPress={() => Alert.alert('WordNet license', wordnetLicense)}>
+                    <Text style={styles.link}>WordNet license</Text>
+                  </Pressable>
                 </>
               )}
               {(menu === 'Favorites' || menu === 'History') &&

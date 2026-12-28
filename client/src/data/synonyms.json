@@ -1,8 +1,8 @@
 {
-  "beautiful:B593.1": ["lovely","pretty","gorgeous","stunning"],
-  "beautiful:B593.2": ["excellent","perfect","superb"],
   "afraid:606.1": ["frightened","scared","fearful"],
   "angry:1167.1": ["mad","furious","annoyed"],
+  "beautiful:B593.1": ["lovely","pretty","gorgeous","stunning"],
+  "beautiful:B593.2": ["excellent","perfect","superb"],
   "begin:B690.1": ["start","commence"],
   "brave:B1948.1": ["courageous","fearless","bold"],
   "buy:B2561.1": ["purchase"],
@@ -19,6 +19,7 @@
   "faith:F109.1": ["trust","belief","confidence"],
   "fast1:F256.1": ["quick","rapid","swift"],
   "finish:F697.1": ["complete","end"],
+  "food:F1269.1": ["nourishment","sustenance","nutriment"],
   "freedom:F1695.1": ["liberty"],
   "friend:F1768.1": ["companion","pal"],
   "gift:G554.1": ["present"],

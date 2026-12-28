@@ -1,3 +1,5 @@
+import wordnet from './data/wordnet.json'
+import { lookupKey } from './data/lookupKey.mjs'
 import senseSynonyms from './data/synonyms.json'
 import React, { useEffect, useState } from 'react'
 import { months, occasions } from './data/wordOfTheDay.js'
@@ -50,7 +52,8 @@ function Synonyms({row,onWord}){
     number:i+1,
     words:senseSynonyms[row.english+':'+sense.sourceKey] || sense.synonyms
   })).filter(group=>group.words?.length)
-  if(!groups.length && row.synonyms?.length)groups.push({number:0,words:row.synonyms})
+  const words=row.synonyms?.length ? row.synonyms : wordnet.entries[lookupKey(row)]
+  if(!groups.length && words?.length)groups.push({number:0,words})
   if(!onWord || !groups.length)return null
   return <details className="foldExamples senseSynonyms">
     <summary>Synonyms</summary>
@@ -591,6 +594,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
         <div className="sampleText"><b>car</b><br/><i>noun</i> mawṭawka</div>
         <label htmlFor="speed">Voice speed <span>{settings.speed.toFixed(2)}×</span></label>
         <input id="speed" type="range" min="0.5" max="1.5" step="0.05" value={settings.speed} onChange={e=>adjust({speed:+e.target.value})}/>
+        <details><summary>WordNet license</summary><p style={{whiteSpace:"pre-wrap"}}>{wordnet.license}</p></details>
         {warning && <p role="alert">Settings apply only until reload. Browser storage unavailable.</p>}
       </section>}
     </dialog>

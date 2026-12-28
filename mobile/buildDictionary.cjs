@@ -1,3 +1,5 @@
+const { lookupKey } = require('../client/src/data/lookupKey.mjs');
+const { entries } = require('../client/src/data/wordnet.json');
 // Run with Node 24 from mobile after updating the private A-Z data.
 const { DatabaseSync } = require('node:sqlite');
 const { buildIndex } = require('../dictionary-backend/search');
@@ -28,7 +30,7 @@ function entry(row) {
     related: related?.map(entry),
     text: row.text, noPhonetic: row.noPhonetic, pdfBlocks: row.pdfBlocks,
     phrases: row.phrases, entryExamples: row.entryExamples,
-    references: row.references, synonyms: row.synonyms,
+    references: row.references, synonyms: row.synonyms?.length ? row.synonyms : entries[lookupKey(row)],
   };
 }
 for (const [position, item] of index.entries()) {

@@ -24,6 +24,22 @@ async function check() {
     const page = await search(local, '', { letter });
     assert.ok(page.items.length, letter);
   }
+  const { normalize } = require('../dictionary-backend/search');
+  const heads = new Set(db.prepare('SELECT key FROM heads').all().map(h => h.key));
+  const covered = new Set();
+  function checkWords(row) {
+    const word = row.english.replace(/\d+$/, '').toLowerCase();
+    let words = row.definition.flatMap(d => d.synonyms || []);
+    if (!words.length) words = row.synonyms || [];
+    if (words.length) covered.add(word);
+    for (const target of words) assert.ok(heads.has(normalize(target)), word + ' -> ' + target);
+    for (const child of [...(row.related || []), ...(row.compounds || [])]) checkWords(child);
+  }
+  for (const card of db.prepare('SELECT body FROM cards').iterate()) checkWords(JSON.parse(card.body));
+  for (const letter of 'abcdefghijklmnopqrstuvwxyz') assert.ok([...covered].some(w => w.startsWith(letter)), letter);
+  const food = (await search(local, 'food')).items[0];
+  assert.ok(food.definition.some(d => d.synonyms?.includes('nourishment')));
+  console.log(covered.size, 'distinct words with synonyms');
   db.close();
   console.log('Local database, searches, suggestions and all 26 letters passed.');
 }
