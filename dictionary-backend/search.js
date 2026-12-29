@@ -1,3 +1,4 @@
+const { vocabulary, variants, closest } = require('../mobile/spelling');
 const mongoose = require("mongoose");
 
 // Canonical lookup only. Keep the printed form and affix hyphens intact.
@@ -140,6 +141,25 @@ function buildIndex(data) {
 
 function makeSearch(rows) {
   const { data, index, groups, compounds, nested, heads } = buildIndex(rows);
+  let spellings;
+  function corrections(q, mode) {
+    const scores = variants(q);
+    if (!scores.size) return [];
+    if (!spellings) {
+      spellings = new Map();
+      for (const item of vocabulary(index, normalize)) {
+        spellings.set(item.language + ':' + item.key, item);
+      }
+    }
+    const matches = [];
+    for (const key of scores.keys()) {
+      for (const lang of mode === 'all' ? ['en','fa'] : [mode]) {
+        const item = spellings.get(lang + ':' + key);
+        if (item) matches.push(item);
+      }
+    }
+    return closest(scores, matches);
+  }
   // Locate the prefix in sorted lookup keys without scanning definitions.
   const sortedHeads = [...heads.keys()].sort();
   function complete(q, preferred = []) {
@@ -266,7 +286,11 @@ function makeSearch(rows) {
       for (const row of heads.get(preferred) || []) found.unshift({row});
     }
     found = [...new Set(found.map(({row}) => groups.get(row) || row))];
-    return paginate(found, page, suggestions);
+    const result = paginate(found, page, suggestions);
+    if (!preferred && (!found.length || (page === 1 && best >= 3 && q.length >= 5))) {
+      result.corrections = corrections(q, mode);
+    }
+    return result;
 
   };
   search.suggest = input => complete(normalize(input).slice(0, 150));

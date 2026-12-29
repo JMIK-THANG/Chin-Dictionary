@@ -4,5 +4,5 @@
     "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
     "production": { "autoIncrement": true }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "ios": { "ascAppId": "6853105551" } } }
 }

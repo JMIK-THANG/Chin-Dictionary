@@ -1,14 +1,17 @@
 {
   "expo": {
-    "name": "English ↔ Chin Dictionary",
+    "name": "SM Dictionary",
     "slug": "english-falam-dictionary",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.jmikthang.chindictionary"
+      "bundleIdentifier": "com.jmikthang.chindictionary",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -32,6 +35,12 @@
           "imageWidth": 160
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "efe176bb-4968-419b-a78a-4aec38664812"
+      }
+    },
+    "owner": "jmik"
   }
 }

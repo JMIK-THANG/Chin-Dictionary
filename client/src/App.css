@@ -858,3 +858,13 @@ main.reader {
   border-radius:8px;padding:6px 10px;min-height:34px;
 }
 .reader .senseSynonyms button:hover {text-decoration:underline}
+
+.reader .searchHelp {overflow-wrap:anywhere;color:var(--ink)}
+.reader .searchHelp p {color:var(--muted);margin:12px 0}
+.reader .searchHelp h2 {font:bold 1.35em Georgia,serif;margin:12px 0 4px}
+.reader .searchHelp h3 {font-size:1em;margin:20px 0 8px}
+.reader .searchHelp button {display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--rule);font:1em/1.4 Georgia,serif}
+.reader .searchHelp strong {display:block;font-size:1.1em}
+.reader .searchHelp a,.reader .searchHelp button span:last-child {color:var(--accent)}
+.reader .searchHelp button span:last-child {font:24px Arial,sans-serif}
+.reader .searchHelp button:hover strong {text-decoration:underline}

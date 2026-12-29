@@ -13,7 +13,7 @@ export function dailyWord(date) {
 let database;
 
 async function openDictionary() {
-  const name = 'dictionary-v6.db';
+  const name = 'dictionary-v7.db';
   await SQLite.importDatabaseFromAssetAsync(name, { assetId: require('./assets/dictionary.db') });
   return SQLite.openDatabaseAsync(name);
 }

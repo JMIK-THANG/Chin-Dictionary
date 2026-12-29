@@ -5,6 +5,12 @@ const navy = "#09224b";
 const paper = "#fdf9f6";
 
 export default StyleSheet.create({
+  miss: { color: '#565656', fontSize: 15, marginVertical: 6 },
+  didYouMean: { fontFamily: serif, fontWeight: 'bold', fontSize: 22, marginVertical: 8 },
+  choice: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#cfc9c3' },
+  choiceWord: { fontFamily: serif, color: navy, fontWeight: 'bold', fontSize: 18 },
+  choiceMeaning: { fontFamily: serif, fontSize: 16, lineHeight: 22, marginTop: 3 },
+  choiceArrow: { color: '#0758cb', fontSize: 26, marginLeft: 12 },
   screen: { flex: 1, backgroundColor: paper },
   fade: { position: "absolute", bottom: 0, width: "100%", height: 90 },
   menuButton: {

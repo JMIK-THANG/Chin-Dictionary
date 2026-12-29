@@ -8,6 +8,7 @@ import {
   Easing,
   Image,
   Keyboard,
+  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -25,13 +26,45 @@ import Icon from './Icon';
 import Results from './Results';
 import Entry from './Entry';
 import { dailyWord, lookup } from './dictionary';
-import styles from './styles';
+import base from './styles';
+import { PreferenceProvider, SettingsControls, usePreferences, useReaderStyles } from './Preferences';
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <Home />
+      <PreferenceProvider><Home /></PreferenceProvider>
     </SafeAreaProvider>
+  );
+}
+
+function SearchHelp({ query, data, search }) {
+  const styles = useReaderStyles(base);
+  const choices = data.corrections || [];
+  const partial = data.items.length > 0;
+  if (partial && !choices.length) return null;
+  function suggest() {
+    const subject = encodeURIComponent('Suggest a word: ' + query);
+    Linking.openURL('mailto:support@smdictionary.com?subject=' + subject)
+      .catch(() => Alert.alert('Suggest a word', 'Email support@smdictionary.com with the word you would like to add.'));
+  }
+  return (
+    <View>
+      {!partial && <Text style={styles.miss}>No results for “{query}”</Text>}
+      {choices.length > 0 && <Text style={styles.didYouMean}>Did you mean?</Text>}
+      {choices.map(item => (
+        <Pressable key={item.text} accessibilityRole="button" style={styles.choice} onPress={() => search(item.english)}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.choiceWord}>{item.text}</Text>
+            <Text style={styles.choiceMeaning}>{item.meaning}</Text>
+          </View>
+          <Text style={styles.choiceArrow}>›</Text>
+        </Pressable>
+      ))}
+      {partial ? <Text style={styles.miss}>Partial matches</Text> :
+        <Pressable accessibilityRole="link" onPress={suggest} style={{ paddingVertical: 16 }}>
+          <Text style={styles.miss}>Still can’t find it? <Text style={{ color: styles.choiceArrow.color }}>Suggest a word</Text></Text>
+        </Pressable>}
+    </View>
   );
 }
 
@@ -51,7 +84,8 @@ function Home() {
   const [retry, setRetry] = useState(0);
   const [history, setHistory] = useState([]);
   const [favorites, setFavorites] = useState([]);
-  const [speed, setSpeed] = useState(0.65);
+  const styles = useReaderStyles(base);
+  const { speed, ink, dark, paper, drawer } = usePreferences();
   const [letter, setLetter] = useState('');
   const [page, setPage] = useState(1);
   const home = !word.trim() && !letter;
@@ -67,7 +101,6 @@ function Home() {
   useEffect(() => {
     Storage.getItem('history').then((value) => setHistory(JSON.parse(value || '[]')));
     Storage.getItem('favorites').then((value) => setFavorites(JSON.parse(value || '[]')));
-    Storage.getItem('speed').then((value) => setSpeed(Number(value) || 0.65));
     const timer = setInterval(() => setDate(new Date()), 60000);
     return () => clearInterval(timer);
   }, []);
@@ -154,7 +187,7 @@ function Home() {
             resizeMode="stretch"
             style={{ width: '100%', height: '100%' }}
           />
-          <LinearGradient colors={['transparent', '#fdf9f6']} style={styles.fade} />
+          <LinearGradient colors={['transparent', paper]} style={styles.fade} />
           <Pressable
             accessibilityLabel="Menu"
             onPress={() => {
@@ -168,16 +201,17 @@ function Home() {
           <Pressable
             accessibilityLabel="Dictionary home"
             onPress={() => search('')}
-            style={[styles.brand, { top: insets.top + (tall ? 70 : 18) }]}
+            style={[styles.brand, { width: tall ? width - 32 : width - 124, top: insets.top + (tall ? 70 : 18) }]}
           >
             {tall && <Icon name="Book" size={44} />}
             <Text
+              numberOfLines={1} adjustsFontSizeToFit
               style={[
                 styles.title,
                 { fontSize: tall ? Math.min(width * 0.072, 34) : 19 },
               ]}
             >
-              English ↔ Chin
+              English ↔ Chin (Falam)
             </Text>
             {tall && <Text style={styles.subtitle}>Dictionary</Text>}
           </Pressable>
@@ -186,7 +220,7 @@ function Home() {
           <TextInput
             style={styles.input}
             placeholder="Search English or Chin"
-            placeholderTextColor="#727780"
+            placeholderTextColor={dark ? "#c6d1e1" : "#727780"}
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
@@ -202,7 +236,7 @@ function Home() {
           />
           {!!word && (
             <Pressable accessibilityLabel="Clear" hitSlop={8} onPress={() => search('')}>
-              <Icon name="Close" size={18} />
+              <Icon name="Close" color={ink} size={18} />
             </Pressable>
           )}
           <Pressable
@@ -240,7 +274,8 @@ function Home() {
             ))
           ) : (
             <>
-              {!data.items.length && <Text>No results found.</Text>}
+              {word.trim() ? <SearchHelp query={word.trim()} data={data} search={search} /> :
+                !data.items.length && <Text style={{color:ink}}>No results found.</Text>}
               <Results onWord={search} rows={data.items} query={word.trim()} {...entryProps} />
               <View style={styles.label}>
                 {page > 1 && (
@@ -295,30 +330,31 @@ function Home() {
               },
             ]}
           >
-            <View style={styles.menuHeader}>
+            <View style={[styles.menuHeader, menu === 'Settings' && { backgroundColor: '#187bc0', borderBottomColor: '#187bc0', marginHorizontal: -16, paddingHorizontal: 16 }]}>
               {menu !== 'Menu' && (
                 <Pressable
                   accessibilityLabel="Back"
                   style={styles.menuControl}
                   onPress={() => setMenu('Menu')}
                 >
-                  <Icon name="Back" color="#141414" />
+                  <Icon name="Back" color={menu === 'Settings' ? "white" : ink} />
                 </Pressable>
               )}
               <Text
-                style={[styles.menuTitle, menu !== 'Menu' && { textAlign: 'center' }]}
+                numberOfLines={1} adjustsFontSizeToFit
+                style={[styles.menuTitle, menu === 'Settings' && { color: 'white' }, menu !== 'Menu' && { textAlign: 'center' }]}
               >
-                {menu === 'Menu' ? 'English ↔ Chin' : menu}
+                {menu === 'Menu' ? 'English ↔ Chin (Falam)' : menu}
               </Text>
               <Pressable
                 accessibilityLabel="Close menu"
                 style={styles.menuControl}
                 onPress={closeMenu}
               >
-                <Icon name="Close" color="#141414" size={20} />
+                <Icon name="Close" color={menu === 'Settings' ? "white" : ink} size={20} />
               </Pressable>
             </View>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 18 }}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: menu === 'Settings' ? 0 : 18 }}>
               {menu === 'Menu' &&
                 ['Search', 'History', 'Favorites', 'Browse A–Z', 'Settings'].map(
                   (name) => {
@@ -338,7 +374,7 @@ function Home() {
                         {name === 'Browse A–Z' ? (
                           <Text style={styles.az}>A-Z</Text>
                         ) : (
-                          <Icon name={name} size={21} color="#141414" />
+                          <Icon name={name} size={21} color={ink} />
                         )}
                         <Text style={styles.menuText}>{name}</Text>
                       </Pressable>
@@ -355,24 +391,11 @@ function Home() {
                 </View>
               )}
               {menu === 'Privacy' && (
-                <Text selectable style={{ color: '#141414', fontSize: 16, lineHeight: 24 }}>{privacy}</Text>
+                <Text selectable style={{ color: ink, fontSize: 16, lineHeight: 24 }}>{privacy}</Text>
               )}
               {menu === 'Settings' && (
                 <>
-                  <Text>Voice speed</Text>
-                  {[0.5, 0.65, 0.8, 1].map((rate) => (
-                    <Pressable
-                      key={rate}
-                      onPress={() => {
-                        setSpeed(rate);
-                        Storage.setItem('speed', String(rate));
-                      }}
-                    >
-                      <Text style={styles.link}>
-                        {rate}× {speed === rate ? '✓' : ''}
-                      </Text>
-                    </Pressable>
-                  ))}
+                  <SettingsControls />
                   <Pressable accessibilityRole="button" onPress={() => setMenu('Privacy')}>
                     <Text style={styles.link}>Privacy Policy</Text>
                   </Pressable>
@@ -389,7 +412,7 @@ function Home() {
                     </Pressable>
                   ))
                 ) : (
-                  <Text>No words yet.</Text>
+                  <Text style={{color:ink}}>No words yet.</Text>
                 ))}
             </ScrollView>
             {menu === 'Menu' && (
@@ -403,7 +426,7 @@ function Home() {
                   }}
                 />
                 <LinearGradient
-                  colors={['#fbf4ea', '#fbf4ea00']}
+                  colors={[drawer, drawer + '00']}
                   style={styles.menuFade}
                 />
               </View>

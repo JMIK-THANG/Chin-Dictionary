@@ -1,3 +1,4 @@
+const { variants, closest } = require('./spelling');
 function spelling(text) {
   return text.normalize('NFC').toLowerCase().trim()
     .replace(/[‘’ʼ＇]/g, "'").replace(/[‐‑‒–—−]/g, '-').replace(/\s+/g, ' ');
@@ -20,6 +21,7 @@ async function search(db, word, { typing = false, home = false, page = 1, letter
   }
   if (!home && q === 'songtingtang') q = 'tingtang';
   let hits = [];
+  let partial = false;
   if (!q && !word.trim()) {
     hits = await db.getAllAsync('SELECT id AS card FROM cards WHERE letter = ? ORDER BY id', letter);
   } else if (q) {
@@ -27,16 +29,29 @@ async function search(db, word, { typing = false, home = false, page = 1, letter
     const typed = spelling(word);
     const exact = hits.filter(r => spelling(r.word) === typed || spelling(r.word).replace(/\d+$/, '') === typed);
     if (exact.length) hits = exact;
-    if (!hits.length) hits = await translations(db, q, home);
+    if (!hits.length) ({ hits, partial } = await translations(db, q, home));
   }
   const ids = [...new Set(hits.map(r => r.card))];
+  let corrections;
+  if (q && !home && (!ids.length || (page === 1 && partial && q.length >= 5))) {
+    const scores = variants(q);
+    const keys = [...scores.keys()];
+    const matches = [];
+    // Stay below the SQLite parameter limit.
+    for (let i = 0; i < keys.length; i += 500) {
+      const batch = keys.slice(i, i + 500);
+      const sql = 'SELECT * FROM spellings WHERE key IN (' + batch.map(() => '?').join(',') + ')';
+      matches.push(...await db.getAllAsync(sql, ...batch));
+    }
+    corrections = closest(scores, matches);
+  }
   const selected = ids.slice((page - 1) * 12, page * 12);
   const items = [];
   for (const id of selected) {
     const row = await db.getFirstAsync('SELECT body FROM cards WHERE id = ?', id);
     items.push(JSON.parse(row.body));
   }
-  return { items, pages: Math.ceil(ids.length / 12) };
+  return { items, corrections, pages: Math.ceil(ids.length / 12) };
 }
 
 // Lower scores come first. Keep the original PDF order for ties.
@@ -71,7 +86,7 @@ async function translations(db, q, englishOnly) {
   if (!englishOnly && (q === 'tokham' || q === 'tohkham')) {
     hits.unshift(...await db.getAllAsync('SELECT card FROM heads WHERE key = ?', 'chair'));
   }
-  return hits;
+  return { hits, partial: best >= 3 && q !== 'tokham' && q !== 'tohkham' };
 }
 
 module.exports = { search };

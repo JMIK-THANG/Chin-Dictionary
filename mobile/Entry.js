@@ -1,3 +1,4 @@
+import { useReaderStyles } from './Preferences';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import Icon from './Icon';
@@ -11,6 +12,7 @@ export function title(word) {
 
 export function Heading({ row, daily = false, nested = false, compound = false,
   openWord = (text) => {}, partOfSpeech = '', favorites, save, speed }) {
+  const styles = useReaderStyles(base, true);
   const word = row.english.replace(/\d+$/, '');
   const saved = favorites.includes(row.english);
 
@@ -34,7 +36,7 @@ export function Heading({ row, daily = false, nested = false, compound = false,
           hitSlop={5}
           style={styles.sound}
         >
-          <Icon name="Listen" color="#0757dc" size={19} />
+          <Icon name="Listen" color={styles.action.color} size={19} />
         </Pressable>
         {daily && !!row.phonetic && <Text style={styles.pron}>/{row.phonetic}/</Text>}
         {daily && <Text style={styles.type}>{partOfSpeech}</Text>}
@@ -44,13 +46,14 @@ export function Heading({ row, daily = false, nested = false, compound = false,
           hitSlop={10}
           onPress={() => save(row.english)}
         >
-          <Icon name="Favorites" color={saved ? '#0757dc' : '#171717'} filled={saved} />
+          <Icon name="Favorites" color={saved ? styles.action.color : styles.word.color} filled={saved} />
         </Pressable>}
       </View>
   );
 }
 
 export default function Entry({ row, daily, favorites, save, speed, openWord = undefined }) {
+  const styles = useReaderStyles(base, true);
   const first = row.definition.find(
     (item) => item.falamMeaning && item.examples?.[0]?.english,
   );
@@ -73,10 +76,11 @@ export default function Entry({ row, daily, favorites, save, speed, openWord = u
   );
 }
 
-const styles = StyleSheet.create({
+const base = StyleSheet.create({
   entry: { marginVertical: 12, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   word: { fontFamily: serif, fontWeight: 'bold', fontSize: 27, color: '#141414' },
+  action: { color: '#0757dc' },
   sound: { backgroundColor: '#e7efff', padding: 8, borderRadius: 20 },
   pron: { color: '#464646', fontSize: 13 },
   type: { fontFamily: serif, fontStyle: 'italic', color: '#38624f', fontSize: 15 },

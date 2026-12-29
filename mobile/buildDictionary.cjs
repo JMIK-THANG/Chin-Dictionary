@@ -1,14 +1,17 @@
+const { vocabulary } = require('./spelling');
 const { lookupKey } = require('../client/src/data/lookupKey.mjs');
 const { entries, synonyms: automatic, related: relatedWords } = require('../client/src/data/wordnet.json');
 // Run with Node 24 from mobile after updating the private A-Z data.
 const { DatabaseSync } = require('node:sqlite');
-const { buildIndex } = require('../dictionary-backend/search');
+const { buildIndex, normalize } = require('../dictionary-backend/search');
 const synonyms = require('../client/src/data/synonyms.json');
 const rows = require('../scripts/output/AZ_pdf_checked_v2.json');
 const { index, groups, compounds, nested, heads } = buildIndex(rows);
 const db = new DatabaseSync('assets/dictionary.db');
 db.exec(`
   BEGIN;
+  DROP TABLE IF EXISTS spellings;
+  CREATE TABLE spellings(key TEXT, language TEXT, text TEXT, english TEXT, meaning TEXT, PRIMARY KEY(key, language)) WITHOUT ROWID;
   DROP TABLE IF EXISTS cards;
   DROP TABLE IF EXISTS heads;
   DROP TABLE IF EXISTS terms;
@@ -16,6 +19,10 @@ db.exec(`
   CREATE TABLE heads(key TEXT, word TEXT, card INTEGER);
   CREATE TABLE terms(value TEXT, kind TEXT, card INTEGER, position INTEGER);
 `);
+const writeSpelling = db.prepare('INSERT INTO spellings VALUES(?,?,?,?,?)');
+for (const item of vocabulary(index, normalize)) {
+  writeSpelling.run(item.key, item.language, item.text, item.english, item.meaning);
+}
 const writeCard = db.prepare('INSERT INTO cards VALUES(?,?,?)');
 const writeHead = db.prepare('INSERT INTO heads VALUES(?,?,?)');
 const writeTerm = db.prepare('INSERT INTO terms VALUES(?,?,?,?)');

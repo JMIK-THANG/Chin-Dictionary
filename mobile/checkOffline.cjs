@@ -18,6 +18,19 @@ async function check() {
     const result = await search(local, input);
     assert.equal(result.items[0].english, expected, input);
   }
+  for (const [input, target] of Object.entries({
+    watter: 'water', wtaer: 'water', tohkhamm: 'chair', ihkhunn: 'bed', tidaii: 'water',
+  })) {
+    const { corrections, items } = await search(local, input);
+    assert.equal(corrections[0].english, target, input);
+    assert.ok(corrections.length <= 3);
+    if (input === 'watter') assert.ok(items.length, 'keep partial matches');
+    for (const choice of corrections) {
+      assert.ok((await search(local, choice.english)).items.length, choice.english);
+    }
+  }
+  assert.deepEqual((await search(local, 'zzzzzzz')).corrections, []);
+  assert.equal((await search(local, 'water')).corrections, undefined);
   const result = await search(local, 'guit', { typing: true });
   assert.ok(result.suggestions.includes('guitarist'));
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {

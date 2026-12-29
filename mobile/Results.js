@@ -1,3 +1,4 @@
+import { useReaderStyles } from './Preferences';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Heading, serif, title } from './Entry';
@@ -46,16 +47,18 @@ export default function Results({ rows, query, favorites, save, speed, onWord })
 }
 
 function Toggle({ label, open, onPress, all = false }) {
+  const s = useReaderStyles(base, true);
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
       onPress={onPress} style={[s.toggle, all && s.all]}>
-      <Icon name={open ? 'Up' : 'Down'} size={18} color="#0757dc" />
+      <Icon name={open ? 'Up' : 'Down'} size={18} color={s.link.color} />
       <Text style={s.link}>{label}</Text>
     </Pressable>
   );
 }
 
 function Group({ rows, query, favorites, save, speed, onWord }) {
+  const s = useReaderStyles(base, true);
   const compact = rows.reduce((n, row) => n + lengthOf(row), 0) >= 6;
   const [changes, setChanges] = useState({});
   // Register nested sections too, so Expand all works even inside closed groups.
@@ -199,6 +202,7 @@ function pdfSense(block) {
 }
 
 function Examples({ items, source = '' }) {
+  const s = useReaderStyles(base, true);
   const parts = source.split('○');
   return items?.map((item, i) => {
     const example = item.english || (typeof item === 'string' ? item : '');
@@ -220,7 +224,7 @@ function Examples({ items, source = '' }) {
   });
 }
 
-const s = StyleSheet.create({
+const base = StyleSheet.create({
   synonyms: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 4 },
   synonym: { backgroundColor: '#eff5ff', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 },
   synonymText: { color: '#0753bd', fontFamily: serif, fontSize: 15 },
