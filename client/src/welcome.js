@@ -1,6 +1,8 @@
+import sunrise from './assets/chin-sunrise.webp'
 import panorama from './assets/chin-panorama.webp'
 
-const desktop = matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)')
+const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+const mobileReplayMinutes = 5 // Temporary for mobile preview
 const key = 'sm:lastVisit'
 let last = 0
 let closeScene
@@ -11,11 +13,13 @@ function remember() {
 }
 
 function welcome() {
-  if (document.hidden || !desktop.matches) return
+  if (document.hidden || !motion.matches) return
   try { last = Math.max(last, Number(localStorage.getItem(key)) || 0) } catch { /* Use this tab only */ }
+  const mobile = !matchMedia('(min-width: 1024px)').matches
+  const replayMinutes = mobile ? mobileReplayMinutes : 20
   const elapsed = Date.now() - last
   remember()
-  if (elapsed >= 0 && elapsed < 20 * 60 * 1000) return
+  if (elapsed >= 0 && elapsed < replayMinutes * 60 * 1000) return
   const layer = document.createElement('div')
   layer.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ffead7 center/cover no-repeat;cursor:pointer'
   layer.style.backgroundImage = 'linear-gradient(#fff4e755,#fff4e733),url(' + panorama + ')'
@@ -25,14 +29,26 @@ function welcome() {
   const canvas = document.createElement('canvas')
   canvas.width=1170
   canvas.height=2490
-  for(const lower of [false,true]){
+  if (mobile) {
+    layer.style.background = 'linear-gradient(#a8c8ec,#ebecf4 40%,#ffdfc2 65%,#e7997b)'
+    layer.style.touchAction = 'none'
+    const hills = document.createElement('div')
+    hills.style.cssText = 'position:absolute;inset:0;background:linear-gradient(#f9dbcf99,#ded8e62e),url(' + sunrise + ') 28% bottom/auto 100% no-repeat;transform:scaleX(-1);mask-image:linear-gradient(transparent 42%,#000 62%);filter:saturate(.74)'
+    brand.style.fontSize = 'min(8.6vw,6vh)'
+    brand.style.letterSpacing = '-.035em'
+    brand.style.textShadow = 'none'
+    brand.firstChild.style.cssText = 'display:block;width:min(26vw,19vh);border-radius:22%;margin:0 auto min(3vw,2vh)'
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2'
+    layer.prepend(hills)
+    layer.append(canvas)
+  } else for(const lower of [false,true]){
     const area=document.createElement('canvas')
     area.width=1170
     area.height=1245
     area.style.cssText='position:absolute;width:min(47vh,39vw);height:auto;'+(lower?'bottom:0;right:0;transform:scaleX(-1)':'top:0;left:0')
     layer.append(area)
   }
-  const [top,bottom] = [...layer.querySelectorAll('canvas')].map(el=>el.getContext('2d'))
+  const [top,bottom] = mobile ? [] : [...layer.querySelectorAll('canvas')].map(el=>el.getContext('2d'))
   let frame
   function finish(){
     cancelAnimationFrame(frame)
@@ -248,10 +264,12 @@ function play(){
   draw(t,upper);ctx.restore()
  }
  bird(t,false);bird(t,true)
- top.clearRect(0,0,1170,1245)
- bottom.clearRect(0,0,1170,1245)
- top.drawImage(canvas,0,0)
- bottom.drawImage(canvas,0,-1245)
+ if (!mobile) {
+   top.clearRect(0,0,1170,1245)
+   bottom.clearRect(0,0,1170,1245)
+   top.drawImage(canvas,0,0)
+   bottom.drawImage(canvas,0,-1245)
+ }
  const fade=ease((t-2.96)/.54)
  brand.style.transform='translateY(-50%) scale('+(1-.08*fade)+')'
  layer.style.opacity=1-ease((t-3)/.5)
@@ -266,14 +284,14 @@ play()
 
 export function startWelcome(){
   function check(){
-    if(document.hidden || !desktop.matches){
+    if(document.hidden || !motion.matches){
       closeScene?.()
-      if(document.hidden && desktop.matches) remember()
+      if(document.hidden && motion.matches) remember()
     }else welcome()
   }
   document.addEventListener('visibilitychange',check)
-  window.addEventListener('pagehide',()=>{if(desktop.matches && !document.hidden)remember();closeScene?.()})
+  window.addEventListener('pagehide',()=>{if(motion.matches && !document.hidden)remember();closeScene?.()})
   window.addEventListener('pageshow',e=>{if(e.persisted)check()})
-  desktop.addEventListener('change',check)
+  motion.addEventListener('change',check)
   welcome()
 }
