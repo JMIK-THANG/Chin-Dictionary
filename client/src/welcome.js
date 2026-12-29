@@ -2,24 +2,18 @@ import sunrise from './assets/chin-sunrise.webp'
 import panorama from './assets/chin-panorama.webp'
 
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
-const mobileReplayMinutes = 5 // Temporary for mobile preview
-const key = 'sm:lastVisit'
-let last = 0
-let closeScene
 
-function remember() {
-  last = Date.now()
-  try { localStorage.setItem(key, String(last)) } catch { /* Private browsing */ }
+export function startWelcome() {
+  const navigation = performance.getEntriesByType('navigation')[0]
+  if (!motion.matches || ['reload', 'back_forward'].includes(navigation?.type)) return
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', welcome, { once: true })
+  } else welcome()
 }
 
 function welcome() {
   if (document.hidden || !motion.matches) return
-  try { last = Math.max(last, Number(localStorage.getItem(key)) || 0) } catch { /* Use this tab only */ }
   const mobile = !matchMedia('(min-width: 1024px)').matches
-  const replayMinutes = mobile ? mobileReplayMinutes : 20
-  const elapsed = Date.now() - last
-  remember()
-  if (elapsed >= 0 && elapsed < replayMinutes * 60 * 1000) return
   const layer = document.createElement('div')
   layer.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:hidden;background:#ffead7 center/cover no-repeat;cursor:pointer'
   layer.style.backgroundImage = 'linear-gradient(#fff4e755,#fff4e733),url(' + panorama + ')'
@@ -55,10 +49,14 @@ function welcome() {
     clearTimeout(timeout)
     layer.remove()
     window.removeEventListener('keydown',finish)
-    closeScene = null
+    document.removeEventListener('visibilitychange',finish)
+    window.removeEventListener('pagehide',finish)
+    motion.removeEventListener('change',finish)
   }
   const timeout=setTimeout(finish,4000)
-  closeScene=finish
+  document.addEventListener('visibilitychange',finish)
+  window.addEventListener('pagehide',finish)
+  motion.addEventListener('change',finish)
   layer.onclick=finish
   window.addEventListener('keydown',finish)
   document.body.append(layer)
@@ -280,18 +278,4 @@ function play(){
 
 
 play()
-}
-
-export function startWelcome(){
-  function check(){
-    if(document.hidden || !motion.matches){
-      closeScene?.()
-      if(document.hidden && motion.matches) remember()
-    }else welcome()
-  }
-  document.addEventListener('visibilitychange',check)
-  window.addEventListener('pagehide',()=>{if(motion.matches && !document.hidden)remember();closeScene?.()})
-  window.addEventListener('pageshow',e=>{if(e.persisted)check()})
-  motion.addEventListener('change',check)
-  welcome()
 }

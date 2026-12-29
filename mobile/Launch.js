@@ -1,47 +1,19 @@
 import { useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
-import Storage from '@react-native-async-storage/async-storage';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { shouldPlay } from './launchTime';
-
-const key = 'dictionaryLastLeft';
 const source = { html: require('./garden').default };
 
-export default function Launch({ onReturn }) {
-  const [show, setShow] = useState(null);
-
-  useEffect(() => {
-    let live = true;
-    let left = null;
-    function open(time) {
-      setShow(shouldPlay(time, Date.now()));
-      Storage.removeItem(key).catch(() => {});
-    }
-    Storage.getItem(key).catch(() => null).then(time => {
-      if (live && left === null) open(time);
-    });
-    const listener = AppState.addEventListener('change', state => {
-      if (state === 'background' && !left) {
-        left = Date.now();
-        setShow(false);
-        Storage.setItem(key, String(left)).catch(() => {});
-      } else if (state === 'active' && left) {
-        onReturn();
-        open(left);
-        left = 0;
-      }
-    });
-    return () => {
-      live = false;
-      listener.remove();
-    };
-  }, [onReturn]);
+export default function Launch() {
+  const [show, setShow] = useState(true);
 
   // Never block the dictionary if the animation cannot start.
   useEffect(() => {
     if (!show) return;
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'background') setShow(false);
+    });
     const timeout = setTimeout(() => setShow(false), 5000);
-    return () => clearTimeout(timeout);
+    return () => { clearTimeout(timeout); listener.remove(); };
   }, [show]);
 
   if (!show) return null;
@@ -49,6 +21,7 @@ export default function Launch({ onReturn }) {
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 10 }]} accessibilityViewIsModal>
       <WebView
+        pointerEvents="none"
         originWhitelist={['*']}
         source={source}
         incognito
@@ -60,6 +33,8 @@ export default function Launch({ onReturn }) {
         onContentProcessDidTerminate={finish}
         onRenderProcessGone={finish}
       />
+      <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
+        accessibilityLabel="Skip opening animation" onPress={finish} />
     </View>
   );
 }
