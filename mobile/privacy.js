@@ -4,7 +4,7 @@ You can use the dictionary without an account. Searches, spelling suggestions an
 
 What stays on your device
 
-The app saves up to 30 recent searches, your favorites and your voice speed. It also saves the time you leave the app to decide whether to replay the opening animation. The app clears that time when you return.
+The app saves up to 30 recent searches, your favorites and your voice speed.
 
 Pronunciation uses your device’s speech service. Its operation depends on the voice and settings you choose.
 

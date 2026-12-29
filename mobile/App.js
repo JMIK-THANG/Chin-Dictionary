@@ -1,7 +1,7 @@
 import privacy from './privacy';
 import Launch from './Launch';
 import wordnetLicense from './wordnetLicense';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -112,17 +112,6 @@ function Home() {
   }
 
   const pageScroll = useRef(null);
-
-  const returnHome = useCallback(() => {
-    Keyboard.dismiss();
-    setMenu('');
-    setWord('');
-    setLetter('');
-    setTyping(false);
-    setPage(1);
-    setDate(new Date());
-    pageScroll.current?.scrollTo({ y: 0, animated: false });
-  }, []);
 
   function search(text, initial = '') {
     pageScroll.current?.scrollTo({ y: 0, animated: false });
@@ -423,7 +412,7 @@ function Home() {
           <Pressable style={{ flex: 1 }} onPress={closeMenu} />
         </View>
       </Modal>
-      <Launch onReturn={returnHome} />
+      <Launch />
     </View>
   );
 }
