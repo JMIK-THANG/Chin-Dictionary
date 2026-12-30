@@ -74,7 +74,7 @@ function Home() {
   const drawerWidth = Math.min(380, width * 0.86);
 
   const insets = useSafeAreaInsets();
-  const sceneHeight = Math.min(220, Math.round(screenHeight * 0.26));
+  const sceneHeight = Math.max(0, Math.min(213, screenHeight - insets.top - 455));
   const [word, setWord] = useState('');
   const [typing, setTyping] = useState(false);
   const [menu, setMenu] = useState('');
@@ -94,6 +94,7 @@ function Home() {
   const requestKey = JSON.stringify([home ? today : word, typing, letter, page, home]);
   const data = response?.key === requestKey ? response.result : null;
   const tall = home || typing;
+  const titleSize = tall ? Math.min(width * 0.0923, 44) : 22;
   const height = tall
     ? Math.min(400, Math.max(266, width * 0.82)) + insets.top
     : 140 + insets.top;
@@ -199,21 +200,18 @@ function Home() {
             <Icon name="Menu" color="white" size={26} />
           </Pressable>
           <Pressable
-            accessibilityLabel="Dictionary home"
+            accessibilityLabel="SM Dictionary – English ↔ Chin (Falam), home"
             onPress={() => search('')}
-            style={[styles.brand, { width: tall ? width - 32 : width - 124, top: insets.top + (tall ? 70 : 18) }]}
+            style={[styles.brand, { width: tall ? width - 36 : width - 124, top: insets.top + (tall ? (height - insets.top) * 0.291 : 10), gap: tall ? 9 : 3 }]}
           >
-            {tall && <Icon name="Book" size={44} />}
-            <Text
-              numberOfLines={1} adjustsFontSizeToFit
-              style={[
-                styles.title,
-                { fontSize: tall ? Math.min(width * 0.072, 34) : 19 },
-              ]}
-            >
+            <Text numberOfLines={1} adjustsFontSizeToFit
+              style={[styles.title, { fontSize: titleSize, letterSpacing: -0.025 * titleSize }]}>
+              SM Dictionary
+            </Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit
+              style={[styles.subtitle, { fontSize: tall ? titleSize * 0.53 : 14 }]}>
               English ↔ Chin (Falam)
             </Text>
-            {tall && <Text style={styles.subtitle}>Dictionary</Text>}
           </Pressable>
         </View>
         <View style={[styles.bar, tall && { marginTop: -52 }]}>
@@ -330,7 +328,7 @@ function Home() {
               },
             ]}
           >
-            <View style={[styles.menuHeader, menu === 'Settings' && { backgroundColor: '#187bc0', borderBottomColor: '#187bc0', marginHorizontal: -16, paddingHorizontal: 16 }]}>
+            <View style={[styles.menuHeader, menu === 'Menu' && { paddingVertical: 16, borderBottomColor: dark ? "#64738a" : "#d9c8a6" }, menu === 'Settings' && { backgroundColor: '#187bc0', borderBottomColor: '#187bc0', marginHorizontal: -16, paddingHorizontal: 16 }]}>
               {menu !== 'Menu' && (
                 <Pressable
                   accessibilityLabel="Back"
@@ -340,12 +338,17 @@ function Home() {
                   <Icon name="Back" color={menu === 'Settings' ? "white" : ink} />
                 </Pressable>
               )}
-              <Text
-                numberOfLines={1} adjustsFontSizeToFit
-                style={[styles.menuTitle, menu === 'Settings' && { color: 'white' }, menu !== 'Menu' && { textAlign: 'center' }]}
-              >
-                {menu === 'Menu' ? 'English ↔ Chin (Falam)' : menu}
-              </Text>
+              {menu === 'Menu' ? (
+                <View style={{ flex: 1, gap: 6, paddingLeft: 4 }}>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.menuBrand}>SM Dictionary</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit style={styles.menuPair}>English ↔ Chin (Falam)</Text>
+                </View>
+              ) : (
+                <Text numberOfLines={1} adjustsFontSizeToFit
+                  style={[styles.menuTitle, { textAlign: 'center' }, menu === 'Settings' && { color: 'white' }]}>
+                  {menu}
+                </Text>
+              )}
               <Pressable
                 accessibilityLabel="Close menu"
                 style={styles.menuControl}
@@ -359,6 +362,7 @@ function Home() {
                 ['Search', 'History', 'Favorites', 'Browse A–Z', 'Settings'].map(
                   (name) => {
                     const selected = name === (letter ? 'Browse A–Z' : 'Search');
+                    const rowColor = dark ? ink : selected ? '#0759ad' : '#09224b';
                     return (
                       <Pressable
                         key={name}
@@ -371,12 +375,14 @@ function Home() {
                         ]}
                         onPress={() => (name === 'Search' ? search('') : setMenu(name))}
                       >
-                        {name === 'Browse A–Z' ? (
-                          <Text style={styles.az}>A-Z</Text>
-                        ) : (
-                          <Icon name={name} size={21} color={ink} />
-                        )}
-                        <Text style={styles.menuText}>{name}</Text>
+                        <View style={styles.menuIcon}>
+                          {name === 'Browse A–Z' ? (
+                            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.az, { color: rowColor }]}>A–Z</Text>
+                          ) : (
+                            <Icon name={name} size={23} color={rowColor} />
+                          )}
+                        </View>
+                        <Text style={[styles.menuText, { color: rowColor }]}>{name}</Text>
                       </Pressable>
                     );
                   },
@@ -415,7 +421,7 @@ function Home() {
                   <Text style={{color:ink}}>No words yet.</Text>
                 ))}
             </ScrollView>
-            {menu === 'Menu' && (
+            {menu === 'Menu' && sceneHeight > 0 && (
               <View style={[styles.village, { height: sceneHeight }]}>
                 <Image
                   source={require('./assets/chin-panorama.webp')}

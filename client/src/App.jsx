@@ -482,6 +482,10 @@ function Icon({name}){
   return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>
 }
 
+function LanguageTitle() {
+  return <span className="languages">SM Dictionary<span className="languagePair">English ↔ Chin (Falam)</span></span>
+}
+
 function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,recent,setRecent,state}){
   const dialog=React.useRef(null)
   const trigger=React.useRef(null)
@@ -579,7 +583,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
       onClick={e=>{if(e.target===dialog.current && e.clientX<dialog.current.getBoundingClientRect().left)close()}}>
       <header className="bar">
         {panel && <button aria-label="Back" onClick={()=>setPanel('')}><Icon name="Back"/></button>}
-        <h2>{panel || 'English ↔ Chin (Falam)'}</h2>
+        <h2>{panel || <LanguageTitle />}</h2>
         <button aria-label="Close menu" onClick={close}><Icon name="Close"/></button>
       </header>
       {!panel && <nav>
@@ -590,7 +594,7 @@ function Menu({settings,update,fontSize,sizeKey,savedView,setSavedView,change,re
               else {setSavedView(name==='Favorites');close()}
             }else setPanel(name)
           }}>
-            {name==='Favorites'?<Star/>:name==='Browse A–Z'?<span aria-hidden="true">A-Z</span>:<Icon name={name}/>}
+            {name==='Favorites'?<Star/>:name==='Browse A–Z'?<span aria-hidden="true">A–Z</span>:<Icon name={name}/>}
             {name}
           </button>)}
       </nav>}
@@ -876,18 +880,11 @@ export function App(){
   return (
     <main className="reader" ref={reader} onPointerDown={e=>e.currentTarget.removeAttribute('data-keyboard')}
       data-landing={landing} data-theme={settings.theme} style={{'--size':fontSize+'px'}}>
-      <h1><a aria-label={savedView?"Favorites":"English ↔ Chin (Falam) Dictionary"} className="homeTitle" href={location.pathname} onClick={e=>{
+      <h1><a aria-label={savedView?"Favorites":"SM Dictionary – English ↔ Chin (Falam)"} className="homeTitle" href={location.pathname} onClick={e=>{
         e.preventDefault()
         setSavedView(false)
         change({q:'',letter:'',browse:false})
-      }}>{savedView?'Favorites':<>
-        <svg className="readerBook" viewBox="0 0 80 52" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round" aria-hidden="true">
-          <path d="M40 12Q29 2 9 5V38Q27 35 40 45Q53 35 71 38V5Q51 2 40 12V45"/>
-          <path d="M9 11H3V46H34Q40 52 46 46H77V11H71"/>
-        </svg>
-        <span className="languages">English ↔ Chin (Falam)</span>{' '}
-        <span className="dictionaryTitle">{[...'Dictionary'].map((letter,i)=><span key={i}>{letter}</span>)}</span>
-      </>}</a></h1>
+      }}>{savedView?'Favorites':<LanguageTitle />}</a></h1>
       <div className="readerBody">
       <header className="readerNav">
         <Menu {...{settings,update,fontSize,sizeKey,savedView,change,recent,setRecent,state}}
